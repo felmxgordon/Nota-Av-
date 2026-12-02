@@ -77,9 +77,13 @@ h1{font-size:28px;margin:8px 0 4px;text-align:center}
     <h1>🎯 Nota Avı Hızlı</h1>
     <p class="sub">Notayı gör, sesini duy, hemen bas!</p>
     <div class="card">
+      <div class="seg" id="modeSeg" style="margin:0 0 14px">
+        <button data-m="single" class="on">Tekli nota</button>
+        <button data-m="multi">Çoklu (4 nota)</button>
+      </div>
       <ul class="rules">
         <li>❓ <b>20</b> soru</li>
-        <li>⏱️ Her soru için <b>4 saniye</b></li>
+        <li id="rMode">⏱️ Her soru için <b>4 saniye</b></li>
         <li>❌ <b>5</b> yanlışta oyun biter</li>
         <li>⚡ Süre dolarsa yanlış sayılır</li>
       </ul>
@@ -125,7 +129,11 @@ h1{font-size:28px;margin:8px 0 4px;text-align:center}
 </div>
 <script>
 (function(){
-const TOTAL=20, LIMIT=4000, MAXWRONG=5;
+const TOTAL=20, MAXWRONG=5;
+const MODES={single:{n:1,limit:4000},multi:{n:4,limit:12000}};
+let mode='single';
+try{ mode=localStorage.getItem('nh-mode')||'single'; }catch(e){}
+if(!MODES[mode]) mode='single';
 const NAMES=['Do','Re','Mi','Fa','Sol','La','Si'];
 const SEMI=[0,2,4,5,7,9,11];
 // diyatonik indeks: oktav*7 + harf (C=0)
@@ -193,15 +201,20 @@ function drawStaff(){
   t.textContent=c.glyph;
   noteG=el('g',{});
 }
-function drawNote(d){
+function drawNotes(arr,done){
   noteG.innerHTML='';
-  const step=d-CLEFS[clef].base, y=BOTTOM-step*HALF;
-  // ek çizgiler
-  for(let s=-2;s>=step;s-=2) el('line',{x1:NX-14,x2:NX+14,y1:BOTTOM-s*HALF,y2:BOTTOM-s*HALF,stroke:'currentColor','stroke-width':1.4},noteG);
-  for(let s=10;s<=step;s+=2) el('line',{x1:NX-14,x2:NX+14,y1:BOTTOM-s*HALF,y2:BOTTOM-s*HALF,stroke:'currentColor','stroke-width':1.4},noteG);
-  el('ellipse',{cx:NX,cy:y,rx:8,ry:5.6,fill:'currentColor',transform:`rotate(-20 ${NX} ${y})`},noteG);
-  if(step>=4) el('line',{x1:NX-7.3,x2:NX-7.3,y1:y+1.5,y2:y+36,stroke:'currentColor','stroke-width':1.6},noteG);
-  else        el('line',{x1:NX+7.3,x2:NX+7.3,y1:y-1.5,y2:y-36,stroke:'currentColor','stroke-width':1.6},noteG);
+  const xs=arr.length===1?[190]:[102,154,206,258];
+  arr.forEach((d,k)=>{
+    const X=xs[k], step=d-CLEFS[clef].base, y=BOTTOM-step*HALF;
+    const col=arr.length>1?(k<done?'var(--ok)':k===done?'var(--accent)':'currentColor'):'currentColor';
+    const g=el('g',{style:'color:'+col},noteG);
+    for(let s=-2;s>=step;s-=2) el('line',{x1:X-14,x2:X+14,y1:BOTTOM-s*HALF,y2:BOTTOM-s*HALF,stroke:'currentColor','stroke-width':1.4},g);
+    for(let s=10;s<=step;s+=2) el('line',{x1:X-14,x2:X+14,y1:BOTTOM-s*HALF,y2:BOTTOM-s*HALF,stroke:'currentColor','stroke-width':1.4},g);
+    el('ellipse',{cx:X,cy:y,rx:8,ry:5.6,fill:'currentColor',transform:`rotate(-20 ${X} ${y})`},g);
+    if(step>=4) el('line',{x1:X-7.3,x2:X-7.3,y1:y+1.5,y2:y+36,stroke:'currentColor','stroke-width':1.6},g);
+    else        el('line',{x1:X+7.3,x2:X+7.3,y1:y-1.5,y2:y-36,stroke:'currentColor','stroke-width':1.6},g);
+    if(arr.length>1 && k===done) el('polygon',{points:`${X-6},18 ${X+6},18 ${X},27`,fill:'currentColor'},g);
+  });
 }
 const midiOf=d=>12*(Math.floor(d/7)+1)+SEMI[d%7];
 
@@ -213,7 +226,7 @@ const btns=NAMES.map((n,i)=>{
 });
 
 // ---- Oyun ----
-let qi,score,wrong,cur,prev,qStart,raf,running,times;
+let qi,score,wrong,cur,pos,prev,qStart,raf,running,times;
 function show(id){['start','game','end'].forEach(s=>$(s).hidden=(s!==id));}
 function lives(){ $('lives').textContent='❤️'.repeat(MAXWRONG-wrong)+'🤍'.repeat(wrong); }
 function start(){
@@ -222,20 +235,21 @@ function start(){
   drawStaff(); show('game'); lives(); $('score').textContent='0';
   next();
 }
+function rnd(){ const c=CLEFS[clef]; let d; do{ d=c.min+Math.floor(Math.random()*(c.max-c.min+1)); }while(d===prev); prev=d; return d; }
 function next(){
   if(qi>=TOTAL){ finish(false); return; }
   qi++;
   $('qno').textContent=qi+' / '+TOTAL;
-  const c=CLEFS[clef]; let d;
-  do{ d=c.min+Math.floor(Math.random()*(c.max-c.min+1)); }while(d===prev);
-  prev=cur=d;
-  drawNote(d); play(midiOf(d));
+  cur=[]; for(let k=0;k<MODES[mode].n;k++) cur.push(rnd());
+  pos=0;
+  drawNotes(cur,0);
+  if(mode==='single') play(midiOf(cur[0]));
   qStart=performance.now();
   cancelAnimationFrame(raf); tick();
 }
 function tick(){
   if(!running) return;
-  const left=Math.max(0,1-(performance.now()-qStart)/LIMIT);
+  const left=Math.max(0,1-(performance.now()-qStart)/MODES[mode].limit);
   bar.style.transform='scaleX('+left+')';
   bar.style.background=left>0.5?'var(--ok)':left>0.25?'#FF9F0A':'var(--bad)';
   if(left<=0){ judge(-1,null); return; }
@@ -253,14 +267,17 @@ function say(txt,ok){
 }
 function answer(i,b){ if(running) judge(i,b); }
 function judge(i,b){
+  const correct=cur[pos]%7, ok=(i===correct);
+  if(ok && mode==='multi' && pos<cur.length-1){
+    play(midiOf(cur[pos])); flash(b,true); pos++; drawNotes(cur,pos); return;
+  }
   cancelAnimationFrame(raf);
-  const correct=cur%7, ok=(i===correct);
   if(i>=0) times.push(performance.now()-qStart);
-  if(ok){ score++; $('score').textContent=score; flash(b,true); say('✓',true); }
+  if(ok){ if(mode==='multi') play(midiOf(cur[pos])); score++; $('score').textContent=score; flash(b,true); say('✓',true); }
   else{
     wrong++; lives(); blip(false);
     flash(b,false);
-    say((i<0?'Süre doldu! ':'')+'Doğrusu: '+NAMES[correct],false);
+    say((i<0?'Süre doldu! ':'')+(mode==='multi'?(pos+1)+'. nota: ':'Doğrusu: ')+NAMES[correct],false);
     if(wrong>=MAXWRONG){ finish(true); return; }
   }
   next();
@@ -273,12 +290,12 @@ function finish(lost){
   $('sScore').textContent=score;
   $('sWrong').textContent=wrong;
   $('sAvg').textContent=times.length?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(2)+' sn':'–';
-  if(!lost){ try{ const k='nh-best-'+clef,bst=+localStorage.getItem(k)||0; if(score>bst) localStorage.setItem(k,score); }catch(e){} }
+  if(!lost){ try{ const k='nh-best-'+mode+'-'+clef,bst=+localStorage.getItem(k)||0; if(score>bst) localStorage.setItem(k,score); }catch(e){} }
   setTimeout(()=>show('end'), lost?120:0);
 }
 function showBest(){
   let t='';
-  try{ const b=localStorage.getItem('nh-best-'+clef); if(b) t='En iyi skor: '+b+' / '+TOTAL; }catch(e){}
+  try{ const b=localStorage.getItem('nh-best-'+mode+'-'+clef); if(b) t='En iyi skor: '+b+' / '+TOTAL; }catch(e){}
   $('best').textContent=t;
 }
 
@@ -293,6 +310,15 @@ document.querySelectorAll('#clefSeg button').forEach(b=>{
 });
 $('go').addEventListener('click',start);
 $('again').addEventListener('click',start);
+function modeUI(){
+  document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on',x.dataset.m===mode));
+  $('rMode').innerHTML=mode==='multi'?'⏱️ 4 notayı sırayla bas: <b>12 saniye</b>':'⏱️ Her soru için <b>4 saniye</b>';
+  showBest();
+}
+document.querySelectorAll('#modeSeg button').forEach(b=>b.addEventListener('click',()=>{
+  mode=b.dataset.m; try{localStorage.setItem('nh-mode',mode);}catch(e){} modeUI();
+}));
+modeUI();
 $('menu').addEventListener('click',()=>{showBest();show('start');});
 document.addEventListener('visibilitychange',()=>{ if(document.hidden && running){ running=false; cancelAnimationFrame(raf); show('start'); showBest(); }});
 showBest();
