@@ -101,7 +101,9 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .apt .door{background:var(--surface);border:1.5px solid var(--border);border-radius:10px 10px 4px 4px;padding:10px 4px;text-align:center;font-weight:700;font-size:15px}
 .apt .door small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
 .apt .ground{border-bottom:5px solid var(--text)}
-.hoca{border-left:5px solid var(--gold)}
+.hoca{border-left:5px solid #e0b100;background:#fff6c2}
+.uyari{background:#ffe76a;color:#3a3000;padding:9px 12px;border-radius:10px;font-size:15px}
+@media (prefers-color-scheme:dark){.hoca{background:#3d3510}.uyari{background:#e6c93a;color:#2a2200}}
 .pill{display:inline-block;font-size:12px;padding:3px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
 kbd{font-family:var(--music);font-size:18px}
 </style>
@@ -551,7 +553,7 @@ RENDER.ana=function(){
   const st=store.get('stats',{});const total=Object.values(st).reduce((a,t)=>a+t.n,0);
   v.append(h('div',{class:'hero'},h('div',{class:'row',style:'justify-content:space-between'},h('div',null,h('b',null,String(streak())),h('div',{class:'small'},'gün üst üste çalışma')),h('div',{style:'text-align:right'},h('b',null,String(total)),h('div',{class:'small'},'cevaplanan soru')))));
   v.append(h('button',{class:'btn primary big',on:{click:()=>{go('test');startQuiz(['tonalite'].concat(TOPICS.map(t=>t.id)),10)}}},'✏️ Karışık tekrar · 10 soru'));
-  v.append(h('div',{class:'card hoca'},h('div',{style:'font-weight:700'},'⭐ Hocanın notu: Tonalite apartmanı'),h('div',{class:'small muted',style:'margin:4px 0 8px'},'Do M – La m · Sol M – Mi m (Fa♯) · Fa M – Re m (Si♭). Sıralamayı karıştırmamaya dikkat!'),
+  v.append(h('div',{class:'card hoca'},h('div',{style:'font-weight:700'},'⭐ Tonalite apartmanı'),h('div',{class:'small muted',style:'margin:4px 0 8px'},'Do M – La m · Sol M – Mi m (Fa♯) · Fa M – Re m (Si♭). Bu sıralamaya dikkat, arada karıştırabilirsin!'),
     h('div',{class:'grid2'},h('button',{class:'btn',on:{click:()=>{go('konu');const d=[...document.querySelectorAll('#v-konu details')].find(x=>x.textContent.includes('Tonalite apartmanı'));if(d){d.open=true;d.scrollIntoView({behavior:'smooth'})}}}},'🏢 Apartmanı gör'),h('button',{class:'btn primary',on:{click:()=>{go('test');startQuiz(['tonalite'],10)}}},'10 soru'))));
   v.append(h('button',{class:'btn big',disabled:wr.length?null:true,on:{click:()=>{go('test');startWrong()}}},`🔁 Yanlışlarım (${wr.length})`));
   v.append(h('div',{class:'grid2'},
@@ -579,8 +581,8 @@ RENDER.konu=function(){
   const v=$('v-konu');if(v.dataset.done)return;v.dataset.done=1;
   v.append(h('h1',null,'Konular'),h('div',{class:'muted small'},'Defterdeki sırayla, tarihleriyle. Örneklere dokunup dinleyebilirsin.'));
   const K=(title,date,body,...exs)=>{const d=h('details',{class:'k'},h('summary',null,h('span',null,title),h('span',{class:'d'},date)));const inn=h('div',{class:'in',html:body});exs.forEach(e=>e&&inn.appendChild(e));d.append(inn);v.append(d)};
-  K('⭐ Tonalite apartmanı (beşliler çemberi)','hocanın notu',
-    `<p class="small" style="background:var(--accent-soft);padding:8px 10px;border-radius:10px"><b>Hocanın notu:</b> Bu sıralamayı arada karıştırıyor, dikkat!</p>
+  K('⭐ Tonalite apartmanı (beşliler çemberi)','dikkat',
+    `<p class="uyari">⚠️ <b>Bu sıralamaya dikkat, arada karıştırabilirsin!</b></p>
     <p>Beşliler çemberini apartman gibi düşün. <b>Aynı kattaki iki daire aynı donanımı paylaşır.</b> Solda majör, sağda komşusu minör oturur.</p>
     <div id="apt-slot"></div>
     <p>⬆️ <b>Bir kat yukarı</b> = Do'dan 5 ses yukarı → <b>Sol</b>. Bir <b>diyez</b> eklenir (Fa♯).<br>⬇️ <b>Bir kat aşağı</b> = Do'dan 5 ses aşağı → <b>Fa</b>. Bir <b>bemol</b> eklenir (Si♭).</p>
