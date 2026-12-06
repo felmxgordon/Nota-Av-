@@ -1,9 +1,13 @@
-// Solfej Defteri: ilk açılıştan sonra internet olmadan da çalışır.
-var CACHE = "solfej-defteri-v4";
+// Solfej Defteri: internet varken her zaman en yeni sürüm, yokken kayıtlı sürüm.
+var CACHE = "solfej-defteri-v5";
 var FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return Promise.all(FILES.map(function (f) {
+      return fetch(f, { cache: "reload" }).then(function (r) { if (r.ok) return c.put(f, r); });
+    }));
+  }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener("activate", function (e) {
@@ -14,7 +18,17 @@ self.addEventListener("activate", function (e) {
 
 self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
+  var isPage = e.request.mode === "navigate" || /\/(index\.html)?(\?.*)?$/.test(new URL(e.request.url).pathname);
+  if (isPage) {
+    // Önce internetten (önbelleği atlayarak), olmazsa kayıtlı sürüm
+    e.respondWith(fetch(e.request, { cache: "no-store" }).then(function (r) {
+      var copy = r.clone();
+      caches.open(CACHE).then(function (c) { c.put("index.html", copy); });
+      return r;
+    }).catch(function () { return caches.match("index.html"); }));
+    return;
+  }
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
-    return hit || fetch(e.request).catch(function () { return caches.match("index.html"); });
+    return hit || fetch(e.request);
   }));
 });

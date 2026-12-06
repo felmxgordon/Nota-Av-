@@ -544,6 +544,13 @@ let view='ana';
 function go(v){stopAll();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
+const APP_VER='5 · 06.12.2026';
+async function forceUpdate(){
+  toast('Güncelleniyor…');
+  try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
+    if(window.caches){const ks=await caches.keys();for(const k of ks)await caches.delete(k)}}catch(e){}
+  location.replace(location.pathname+'?v='+Date.now());
+}
 const RENDER={};
 // ---------- ANA ----------
 RENDER.ana=function(){
@@ -565,6 +572,7 @@ RENDER.ana=function(){
   TOPICS.forEach(t=>{const p=pct(t.id);card.append(h('div',{class:'topicrow',style:'cursor:pointer',on:{click:()=>{go('test');startQuiz([t.id],10)}}},h('div',{class:'nm'},t.name),h('div',{class:'bar'},h('i',{style:`width:${p||0}%;${p!=null&&p<60?'background:var(--bad)':''}`})),h('div',{class:'pc'},p==null?'–':p+'%')))});
   v.append(card);
   v.append(h('p',{class:'muted small',style:'text-align:center'},'Kulaklıkla daha iyi duyulur. İlk açılıştan sonra internetsiz çalışır.'));
+  v.append(h('div',{style:'text-align:center;margin:6px 0 10px'},h('span',{class:'pill'},'Sürüm '+APP_VER),' ',h('button',{class:'chip',on:{click:forceUpdate}},'🔄 Güncellemeyi al')));
 };
 
 // ---------- KONULAR ----------
@@ -947,7 +955,7 @@ function drawEnd(){
 document.addEventListener('touchstart',function u(){audio();document.removeEventListener('touchstart',u)},{passive:true});
 go('ana');
 window.__SD={GEN,TOPICS,makeQ,staff,gamNotes,arpejNotes,TONS,genMelody,nm};
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 })();
 </script>
 </body>
