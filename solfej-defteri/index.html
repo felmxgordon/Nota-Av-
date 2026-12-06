@@ -766,26 +766,56 @@ function genMelody(ton,len){
   const items=[];let k=0;rh.forEach((m,mi)=>m.forEach((d,j)=>{items.push(Object.assign({},S.notes[idx[k]],{dur:d,bar:j===m.length-1&&mi<rh.length-1}));k++}));
   return {items,choices:S.notes};
 }
+// Defterdeki dikteler (öğrencinin defterinden aktarıldı)
+const DEFTER_DIKTE={
+  DLam:{name:'La minör (defter, 16 ölçü)',tonic:'A4',m:[['A4 G#4'],['A4 B4'],['C5:h'],['B4 A4'],['B4 C5'],['D5 E5'],['F5:h'],['E5:h'],['D5:h'],['E5 D5'],['C5 B4'],['A4:h'],['B4 C5'],['B4 A4'],['G#4:h'],['A4:h']],keys:['G#4','A4','B4','C5','D5','E5','F5']},
+  DDoM:{name:'Do majör (defter, 16 ölçü)',tonic:'C4',m:[['C4 D4'],['E4:h'],['E4 D4'],['D4:h'],['C4 D4'],['E4 F4'],['G4 A4'],['G4:h'],['A4 B4'],['C5 B4'],['A4:h'],['G4:h'],['F4 E4'],['D4:h'],['C4:h'],['C5:h']],keys:['C4','D4','E4','F4','G4','A4','B4','C5']}
+};
+function defterMelody(id){
+  const D=DEFTER_DIKTE[id];const items=[];
+  D.m.forEach((ms,mi)=>{const toks=ms[0].split(' ');toks.forEach((t,j)=>{const [nn,du]=t.split(':');items.push(Object.assign(n(nn),{dur:du||'q',bar:j===toks.length-1&&mi<D.m.length-1}))})});
+  return {items,choices:D.keys.map(n),tonic:D.tonic,title:D.name};
+}
+function splitRows(items,per){ // her satırda 'per' ölçü
+  const rows=[[]];let m=0;items.forEach((x,i)=>{rows[rows.length-1].push({x,i});if(x.bar){m++;if(m%per===0)rows.push([])}});
+  return rows.filter(r=>r.length);
+}
 function earDictation(root){
-  const c1=h('div',{class:'chips'});[['DoM','Do majör'],['Lam','La minör']].forEach(s=>c1.append(h('button',{class:'chip'+(dk.ton===s[0]?' on':''),on:{click:()=>{dk.ton=s[0];store.set('dk',dk);RENDER.kulak()}}},s[1])));
-  [[4,'4 ölçü'],[8,'8 ölçü']].forEach(s=>c1.append(h('button',{class:'chip'+(dk.len===s[0]?' on':''),on:{click:()=>{dk.len=s[0];store.set('dk',dk);RENDER.kulak()}}},s[1])));
-  root.append(c1);
+  if(!dk.src)dk.src='gen';
+  const c0=h('div',{class:'chips'});[['gen','Yeni dikte'],['DLam','Defter: La minör'],['DDoM','Defter: Do majör']].forEach(s=>c0.append(h('button',{class:'chip'+(dk.src===s[0]?' on':''),on:{click:()=>{dk.src=s[0];store.set('dk',dk);RENDER.kulak()}}},s[1])));
+  root.append(c0);
+  if(dk.src==='gen'){
+    const c1=h('div',{class:'chips'});[['DoM','Do majör'],['Lam','La minör']].forEach(s=>c1.append(h('button',{class:'chip'+(dk.ton===s[0]?' on':''),on:{click:()=>{dk.ton=s[0];store.set('dk',dk);RENDER.kulak()}}},s[1])));
+    [[4,'4 ölçü'],[8,'8 ölçü']].forEach(s=>c1.append(h('button',{class:'chip'+(dk.len===s[0]?' on':''),on:{click:()=>{dk.len=s[0];store.set('dk',dk);RENDER.kulak()}}},s[1])));
+    root.append(c1);
+  }
   const card=h('div',{class:'card'});root.append(card);
-  root.append(h('div',{class:'card small muted',html:'Önce ton sesi ve 2 vuruş metronom duyulur, sonra ezgi çalar. İlk ses verildi; ritim portede gri olarak görünür. Duyduğun sesleri sırayla tuşla, sonra <b>Kontrol</b>.'}));
+  root.append(h('div',{class:'card small muted',html:dk.src==='gen'?'Önce ton sesi duyulur, sonra ezgi çalar. İlk ses verildi; ritim portede gri olarak görünür. Duyduğun sesleri sırayla tuşla, sonra <b>Kontrol</b>.':'Defterdeki 16 ölçülük dikte. Her satırın yanındaki ▶ ile o 4 ölçüyü ayrı dinleyebilirsin (derste olduğu gibi parça parça). İlk ses verildi; sesleri sırayla tuşla, sonra <b>Kontrol</b>.'}));
   let mel,ans,checked;
-  function newQ(){mel=genMelody(dk.ton,dk.len);ans=[mel.items[0]];checked=false;render();setTimeout(play,200)}
-  function play(){const t=mel.items[0];const tonic={...n(dk.ton==='DoM'?'C4':'A4'),dur:'h'};playItems([tonic,{rest:true,dur:'q'}].concat(mel.items),{bpm:66})}
+  function newQ(){mel=dk.src==='gen'?genMelody(dk.ton,dk.len):defterMelody(dk.src);if(!mel.tonic)mel.tonic=dk.ton==='DoM'?'C4':'A4';ans=[mel.items[0]];checked=false;render();setTimeout(()=>play(),200)}
+  function play(sub){const tonic={...n(mel.tonic),dur:'h'};playItems([tonic,{rest:true,dur:'q'}].concat(sub||mel.items),{bpm:66})}
+  function rowsView(items,o){
+    const wrap=h('div');
+    splitRows(items,4).forEach((r,ri)=>{
+      const its=r.map(e=>e.x);const box=staffBox(its.map((x,k)=>k===its.length-1?Object.assign({},x,{bar:false}):x),Object.assign({time:ri===0?'2/4':null,end:false},o));
+      box.svg.setAttribute('width','100%');box.svg.removeAttribute('height');box.style.overflow='visible';
+      const realSub=r.map(e=>mel.items[e.i]);
+      wrap.append(h('div',{class:'row',style:'flex-wrap:nowrap;align-items:center;gap:4px'},h('button',{class:'play',style:'padding:6px 9px',on:{click:()=>play(realSub)}},'▶'),h('div',{style:'flex:1;min-width:0'},box)));
+    });
+    return wrap;
+  }
   function render(){
     card.innerHTML='';
-    const items=mel.items.map((x,i)=>{if(i<ans.length){const a=ans[i];let col=null;if(checked)col=(a.d===x.d&&a.a===x.a)?'var(--ok)':'var(--bad)';return Object.assign({},a,{dur:x.dur,bar:x.bar,color:col||(i===0?'var(--muted)':null)})}return Object.assign(n('B4'),{dur:x.dur,bar:x.bar,color:'var(--border)',label:'?'})});
-    const box=staffBox(items,{time:'2/4',names:false});card.append(box);
+    if(mel.title)card.append(h('div',{style:'font-weight:700;margin-bottom:4px'},mel.title));
+    const items=mel.items.map((x,i)=>{if(i<ans.length){const a=ans[i];let col=null;if(checked)col=(a.d===x.d&&a.a===x.a)?'var(--ok)':'var(--bad)';return Object.assign({},a,{dur:x.dur,bar:x.bar,color:col||(i===0?'var(--muted)':null)})}return Object.assign(n('B4'),{dur:x.dur,bar:x.bar,color:'var(--border)',label:i===ans.length?'▲':'?'})});
+    card.append(rowsView(items,{names:false}));
     if(checked){const right=mel.items.filter((x,i)=>ans[i]&&ans[i].d===x.d&&ans[i].a===x.a).length;
-      card.append(h('div',{class:'fb '+(right===mel.items.length?'ok':'bad')},`${right}/${mel.items.length} doğru. Doğrusu:`),staffBox(mel.items.map(x=>({...x})),{time:'2/4',names:true}));
+      card.append(h('div',{class:'fb '+(right===mel.items.length?'ok':'bad')},`${right}/${mel.items.length} doğru. Doğrusu:`),rowsView(mel.items.map(x=>({...x})),{names:true}));
       const pb=h('button',{class:'btn',on:{click:()=>playItems(mel.items,{bpm:66})}},'▶ Doğrusunu dinle');
-      card.append(h('div',{class:'row',style:'margin-top:8px'},pb,h('button',{class:'btn primary',style:'flex:1',on:{click:newQ}},'Yeni dikte →')));return}
-    card.append(h('div',{class:'row',style:'margin-top:6px'},h('button',{class:'btn primary',style:'flex:1',on:{click:play}},'▶ Dinle'),h('button',{class:'btn',on:{click:()=>{if(ans.length>1){ans.pop();render()}}}},'⌫ Sil')));
+      card.append(h('div',{class:'row',style:'margin-top:8px'},pb,h('button',{class:'btn primary',style:'flex:1',on:{click:newQ}},dk.src==='gen'?'Yeni dikte →':'Baştan çöz ↺')));return}
+    card.append(h('div',{class:'row',style:'margin-top:6px'},h('button',{class:'btn primary',style:'flex:1',on:{click:()=>play()}},'▶ Tümünü dinle'),h('button',{class:'btn',on:{click:()=>{if(ans.length>1){ans.pop();render()}}}},'⌫ Sil')));
     const keys=h('div',{class:'keys'});
-    mel.choices.forEach(c=>keys.append(h('button',{on:{click:()=>{if(ans.length<mel.items.length){ans.push(c);playMidi(midi(c),0,0.6);render()}}}},nm(c))));
+    mel.choices.forEach(c=>keys.append(h('button',{on:{click:()=>{if(ans.length<mel.items.length){ans.push(c);playMidi(midi(c),0,0.6);render()}}}},nm(c)+(mel.choices.filter(z=>nm(z)===nm(c)).length>1?(c.d>=35?'↑':''):''))));
     card.append(keys);
     card.append(h('button',{class:'btn primary big',disabled:ans.length===mel.items.length?null:true,on:{click:()=>{checked=true;markDay();render()}}},'✓ Kontrol'));
   }
