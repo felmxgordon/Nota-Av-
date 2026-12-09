@@ -1,7 +1,7 @@
 // YZ Akademi — uygulama mantığı
 (function () {
 "use strict";
-var APP_VERSION = "1.0.0";
+var APP_VERSION = "1.1.0";
 var KEY = "yzak-v1";
 var $app = document.getElementById("app");
 
@@ -72,9 +72,9 @@ function route() {
   copyStore = [];
   var h = location.hash.replace(/^#\/?/, "") || ""; var p = h.split("/");
   var r = p[0] || "home";
-  var nav = { home: "home", "": "home", dersler: "dersler", modul: "dersler", ders: "dersler", lab: "lab", araclar: "araclar" }[r] || "daha";
+  var nav = { home: "home", "": "home", dersler: "dersler", modul: "dersler", ders: "dersler", lab: "lab", araclar: "araclar", sor: "sor" }[r] || "daha";
   document.querySelectorAll("#nav a").forEach(function (a) { a.classList.toggle("on", a.getAttribute("data-r") === nav); });
-  var views = { home: vHome, dersler: vModules, modul: vModule, ders: vLesson, lab: vLab, araclar: vTools, sablonlar: vTemplates, senaryolar: vUseCases, ipuclari: vTips, pratik: vPractice, sozluk: vGlossary, sinav: vExam, daha: vMore, ayarlar: vSettings, basarimlar: vAchievements };
+  var views = { sor: vAsk, home: vHome, dersler: vModules, modul: vModule, ders: vLesson, lab: vLab, araclar: vTools, sablonlar: vTemplates, senaryolar: vUseCases, ipuclari: vTips, pratik: vPractice, sozluk: vGlossary, sinav: vExam, daha: vMore, ayarlar: vSettings, basarimlar: vAchievements };
   (views[r] || vHome)(p[1], p[2]);
   window.scrollTo(0, 0);
 }
@@ -88,6 +88,7 @@ function vHome() {
   var h = '<h1>Merhaba Emre 👋</h1><p class="muted">Yapay zekada ustalığa giden yol. Bugün ' + (S.streak.last === today() ? "çalıştın, harika!" : "5 dakika ayır.") + "</p>";
   h += '<div class="card hero"><div class="row"><div class="grow"><div class="statl">SEVİYE</div><div style="font-size:22px;font-weight:800">' + lv.name + '</div></div><div class="center" style="margin-right:12px"><div class="stat">' + S.xp + '</div><div class="statl">XP</div></div><div class="center"><div class="stat">🔥' + (S.streak.n || 0) + '</div><div class="statl">gün seri</div></div></div>';
   h += '<div class="bar" style="margin-top:12px"><i style="width:' + lv.pct + '%"></i></div><div class="small muted" style="margin-top:6px">' + (lv.next ? "Sonraki seviye: " + lv.next[1] + " (" + lv.next[0] + " XP)" : "En üst seviyedesin!") + " · Dersler: " + tp.d + "/" + tp.t + "</div></div>";
+  h += '<div class="card"><div style="font-weight:800">💬 Ne yapmak istiyorsun?</div><div class="small muted" style="margin-bottom:8px">Yaz, hangi yapay zekayı nasıl kullanacağını söyleyeyim.</div><div class="row"><input type="text" id="hq" class="grow" placeholder="Örn: teklifleri karşılaştırmak"><button class="btn" id="hgo">Sor</button></div></div>';
   if (next) h += '<a href="#/ders/' + next.l.id + '" style="text-decoration:none;color:inherit"><div class="card tap"><div class="row"><div class="icon">' + next.m.icon + '</div><div class="grow"><div class="small muted">' + (tp.d ? "Kaldığın yerden devam" : "Buradan başla") + " · " + esc(next.m.t) + '</div><div style="font-weight:700">' + esc(next.l.t) + '</div><div class="small muted">' + next.l.min + ' dk</div></div><div style="font-size:22px">›</div></div></div></a>';
   h += '<div class="card"><div class="small muted" style="font-weight:700">💡 GÜNÜN İPUCU · ' + esc(tip.c) + '</div><div style="font-weight:700;margin-top:4px">' + esc(tip.t) + '</div><p class="muted" style="margin:4px 0 0">' + esc(tip.d) + "</p></div>";
   if (g && g.haftanin_ipucu) h += '<div class="card"><div class="small muted" style="font-weight:700">⭐ HAFTANIN İPUCU</div><p style="margin:4px 0 0">' + esc(g.haftanin_ipucu) + "</p></div>";
@@ -97,7 +98,12 @@ function vHome() {
   });
   h += "</div>";
   $app.innerHTML = h;
+  var hq = document.getElementById("hq");
+  function go() { if (!hq.value.trim()) { toast("Önce ne yapmak istediğini yaz"); return; } askQ = hq.value; askFresh = true; location.hash = "#/sor"; }
+  document.getElementById("hgo").onclick = go;
+  hq.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
 }
+var askFresh = false;
 
 // ---------- MODÜLLER ----------
 function vModules() {
@@ -454,6 +460,68 @@ function bindUpd() {
       if (m) m.innerHTML = '<div class="expl" style="margin-top:10px">' + (d.surum !== old ? "✅ Yeni bilgiler geldi (sürüm " + esc(d.surum) + "). " + (fresh.length ? fresh.length + " yenilik eklendi, YENİ etiketiyle işaretlendi." : "") : "✅ Zaten en güncel bilgilere sahipsin (sürüm " + esc(d.surum) + ").") + "</div>";
     }).catch(function () { b.disabled = false; b.textContent = "↻ Güncelle"; msg.innerHTML = '<div class="expl" style="margin-top:10px">⚠️ Bağlantı kurulamadı. Kayıtlı bilgiler gösteriliyor.</div>'; });
   };
+}
+
+// ---------- SOR (iş → araç önerisi) ----------
+function normTR(s) { return " " + String(s).toLocaleLowerCase("tr").replace(/[’'`]/g, " ").replace(/[^a-z0-9çğıöşüâî\s-]/g, " ").replace(/\s+/g, " ") + " "; }
+function matchIntents(q) {
+  var t = normTR(q), words = t.trim().split(" ");
+  var out = INTENTS.map(function (it) {
+    var sc = 0, hits = [];
+    it.kw.forEach(function (k) {
+      var kn = k.toLocaleLowerCase("tr"), ok = false;
+      if (kn.indexOf(" ") >= 0 || kn.length > 4) ok = t.indexOf(kn) >= 0;
+      else ok = words.some(function (w) { return w === kn || (w.indexOf(kn) === 0 && w.length - kn.length <= (kn.length <= 3 ? 2 : 3)); });
+      if (ok) { sc += kn.length >= 7 ? 3 : 2; hits.push(k); }
+    });
+    return { it: it, sc: sc, hits: hits };
+  }).filter(function (x) { return x.sc > 0; });
+  out.sort(function (a, b) { return b.sc - a.sc; });
+  return out;
+}
+function askMeta(q) { return "Şu işi yapmak istiyorum: " + q.trim() + "\n\nBen Alp Havacılık'ta stratejik satın alma lideriyim. Bu iş için hangi yapay zeka aracını (Claude, ChatGPT, Gemini, Microsoft 365 Copilot, Perplexity, NotebookLM vb.) nasıl kullanmalıyım? Dürüst ve dengeli öner: 1) En uygun araç(lar) ve nedeni 2) Adım adım nasıl yapacağım 3) Doğrudan kullanabileceğim hazır prompt 4) Dikkat etmem gereken riskler."; }
+var askQ = "";
+function vAsk() {
+  var ex = ["Tedarikçi sözleşmesindeki riskleri bulmak istiyorum", "Üç teklifi karşılaştırıp puanlamak", "Kıdem ödülleri gecesi için davetiye tasarlamak", "Her hafta döviz ve akaryakıt değişimini takip etmek", "Kızım için solfej oyunu yaptırmak", "Teams toplantı kaydını özetlemek", "Fiyat artışı isteyen tedarikçiyle müzakereye hazırlanmak", "Harcama verimi Excel'de analiz etmek"];
+  var h = '<h1>Sor 💬</h1><p class="muted">Ne yapmak istediğini yaz. Hangi yapay zekayı, nasıl kullanacağını ve hazır prompt\'u söyleyeyim.</p>';
+  h += '<textarea id="aq" style="min-height:90px" placeholder="Örn: Yeni temizlik hizmeti ihalesi için şartname hazırlamak istiyorum">' + esc(askQ) + '</textarea><div class="btns"><button class="btn" id="ago">Öneri al</button>' + (askQ ? '<button class="btn sec" id="aclr">Temizle</button>' : "") + "</div>";
+  h += '<div id="ares"></div>';
+  h += '<h3>Örnek sorular</h3><div class="chips" style="flex-wrap:wrap">' + ex.map(function (e) { return '<button class="chip" data-ex="' + esc(e) + '">' + esc(e) + "</button>"; }).join("") + "</div>";
+  if (S.askHist && S.askHist.length) h += '<h3>Son sorduğun</h3><div class="chips" style="flex-wrap:wrap">' + S.askHist.map(function (e) { return '<button class="chip" data-ex="' + esc(e) + '">🕘 ' + esc(e) + "</button>"; }).join("") + "</div>";
+  $app.innerHTML = h;
+  var ta = document.getElementById("aq");
+  document.getElementById("ago").onclick = function () { askQ = ta.value; run(true); };
+  var cl = document.getElementById("aclr"); if (cl) cl.onclick = function () { askQ = ""; vAsk(); };
+  ta.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); askQ = ta.value; run(true); } });
+  $app.querySelectorAll("[data-ex]").forEach(function (b) { b.onclick = function () { ta.value = askQ = b.getAttribute("data-ex"); run(true); }; });
+  if (askQ) { var f0 = askFresh; askFresh = false; run(f0); }
+  function run(fresh) {
+    var q = askQ.trim(); if (!q) { toast("Önce ne yapmak istediğini yaz"); return; }
+    if (fresh) { S.askHist = [q].concat((S.askHist || []).filter(function (x) { return x !== q; })).slice(0, 6); save(); }
+    copyStore = [];
+    var m = matchIntents(q), r = "";
+    if (!m.length) {
+      r += '<div class="card"><div style="font-weight:800">Bunu tam eşleştiremedim 🤔</div><p class="muted small">Genel kural: belge, yazı, analiz ve uygulama işleri için <b>Claude</b>; güncel ve kaynaklı bilgi için <b>Perplexity</b> veya web araması açık bir asistan; görsel ve sesli prova için <b>ChatGPT</b>; Google uygulamaların için <b>Gemini</b>; Outlook/Teams için <b>Copilot</b>; kendi belgelerinden öğrenmek için <b>NotebookLM</b>.</p><p class="small">İnternete bağlıysan sorunu doğrudan YZ\'ye sor:</p><div class="btns">' + openBtns(askMeta(q)) + copyBtn(askMeta(q)) + "</div></div>";
+    } else {
+      var top = m[0].it, prompt = top.prompt.replace("{IS}", q);
+      r += '<div class="card" style="border:2px solid var(--accent)"><div class="small muted" style="font-weight:700">EN UYGUN EŞLEŞME</div><div style="font-weight:800;font-size:19px">' + esc(top.t) + "</div>";
+      r += '<h3>Kullanacağın araç</h3>' + top.tools.map(function (x, i) { return '<div class="check"><div class="m y">' + (i === 0 ? "★" : i + 1) + '</div><div class="grow"><b>' + esc(x[0]) + '</b><div class="small muted">' + esc(x[1]) + "</div></div></div>"; }).join("");
+      r += '<h3>Nasıl yapacaksın</h3><ol style="padding-left:20px;margin:6px 0">' + top.steps.map(function (s) { return "<li style=\"margin:4px 0\">" + esc(s) + "</li>"; }).join("") + "</ol>";
+      r += '<div class="blk try"><div class="lbl"><span>✍️ Hazır prompt (senin işine göre)</span>' + copyBtn(prompt, "📋") + '</div><div class="pre">' + esc(prompt) + '</div><div class="btns">' + openBtns(prompt) + '</div><div class="small muted" style="margin-top:6px">[KÖŞELİ PARANTEZ] alanları doldur.</div></div>';
+      if (top.lessons && top.lessons.length) r += '<div class="small"><b>İlgili dersler:</b> ' + top.lessons.map(function (id) { var x = findLesson(id); return x ? '<a href="#/ders/' + id + '">' + esc(x.l.t) + "</a>" : ""; }).join(" · ") + "</div>";
+      r += "</div>";
+      if (m.length > 1) {
+        r += "<h3>Bunlar da işine yarayabilir</h3>";
+        m.slice(1, 3).forEach(function (x) {
+          var p2 = x.it.prompt.replace("{IS}", q);
+          r += '<details class="card"><summary>' + esc(x.it.t) + ' <span class="small muted">· ' + esc(x.it.tools[0][0]) + '</span></summary><div class="small" style="margin-top:8px">' + x.it.tools.map(function (t) { return "<b>" + esc(t[0]) + ":</b> " + esc(t[1]); }).join("<br>") + '</div><div class="pre" style="margin-top:8px;background:var(--surface2);padding:10px;border-radius:10px">' + esc(p2) + '</div><div class="btns">' + copyBtn(p2) + openBtns(p2) + "</div></details>";
+        });
+      }
+      r += '<div class="card"><div style="font-weight:700">Daha kişisel bir öneri ister misin?</div><p class="small muted">İnternete bağlıysan sorunu doğrudan Claude\'a veya ChatGPT\'ye sor; durumuna özel öneri versin.</p><div class="btns">' + openBtns(askMeta(q)) + "</div></div>";
+    }
+    document.getElementById("ares").innerHTML = r;
+    if (fresh) document.getElementById("ares").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
 
 // ---------- DAHA ----------

@@ -1,6 +1,6 @@
 // YZ Akademi: internet varken en yeni sürüm, yokken kayıtlı sürüm.
-var CACHE = "yz-akademi-v1";
-var FILES = ["./", "index.html", "app.js", "lessons1.js", "lessons2.js", "extras.js", "guncel.json", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
+var CACHE = "yz-akademi-v2";
+var FILES = ["./", "index.html", "app.js", "lessons1.js", "lessons2.js", "extras.js", "asistan.js", "guncel.json", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
