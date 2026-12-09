@@ -287,12 +287,19 @@ function staff(items,o){
     if(L.barX)se('line',{x1:L.barX,x2:L.barX,y1:TOP,y2:BOT,stroke:'currentColor','stroke-width':1.3},svg);
   });
   // ışın (iki sekizlik)
-  lay.forEach((L,i)=>{if(L.it.beam==='start'&&lay[i+1]&&L.sx!=null&&lay[i+1].sx!=null){const M=lay[i+1];const g=groups[i];
-    const up=L.up;const ys=up?Math.min(L.sy,M.sy):Math.max(L.sy,M.sy);
-    // gövdeleri hizala
-    se('line',{x1:L.sx,x2:M.sx,y1:ys,y2:ys,stroke:'currentColor','stroke-width':5},svg);
-    [L,M].forEach(Q=>{if(Q.sy!==ys)se('line',{x1:Q.sx,x2:Q.sx,y1:Q.sy,y2:ys,stroke:'currentColor','stroke-width':1.6},svg)});
-  }});
+  lay.forEach((L,i)=>{if(L.it.beam!=='start')return;
+    const G=[L];for(let j=i+1;j<lay.length;j++){const b=lay[j].it.beam;if(b==='mid'){G.push(lay[j]);continue}if(b==='end'){G.push(lay[j])}else if(G.length===1){G.push(lay[j])}break}
+    if(G.length<2||G.some(Q=>Q.sx==null))return;
+    const up=L.up;const F=G[0],Z=G[G.length-1];
+    const ext=up?Math.min(...G.map(Q=>Q.sy)):Math.max(...G.map(Q=>Q.sy));
+    const yAt=x=>ext;
+    se('line',{x1:F.sx,x2:Z.sx,y1:ext,y2:ext,stroke:'currentColor','stroke-width':5},svg);
+    G.forEach(Q=>{if(Q.sy!==ext)se('line',{x1:Q.sx,x2:Q.sx,y1:Q.sy,y2:ext,stroke:'currentColor','stroke-width':1.6},svg)});
+    const y2=ext+(up?8:-8);
+    G.forEach((Q,k)=>{if(Q.it.dur!=='s')return;const nx=G[k+1],pv=G[k-1];
+      if(nx&&nx.it.dur==='s')se('line',{x1:Q.sx,x2:nx.sx,y1:y2,y2:y2,stroke:'currentColor','stroke-width':5},svg);
+      else if(!(pv&&pv.it.dur==='s')){const x2=pv?Q.sx-11:Q.sx+11;se('line',{x1:Q.sx,x2:x2,y1:y2,y2:y2,stroke:'currentColor','stroke-width':5},svg)}});
+  });
   // bağ (legato)
   lay.forEach((L,i)=>{if(L.it.slur){const j=i+L.it.slur,M=lay[j];if(!M)return;const y=Math.max(yOf(L.ns[0].d),yOf(M.ns[0].d))+14;se('path',{d:`M${L.x} ${y} Q${(L.x+M.x)/2} ${y+16} ${M.x} ${y}`,fill:'none',stroke:'currentColor','stroke-width':1.8},svg)}});
   if(o.between)o.between.forEach((t,i)=>{if(!t||!lay[i+1])return;stxt(svg,(lay[i].x+lay[i+1].x)/2,H-6,t,12.5,{'text-anchor':'middle',fill:'var(--accent)','font-weight':'700'})});
@@ -347,6 +354,7 @@ const TOPICS=[
   {id:'isaret',name:'Değiştirici işaretler · Anarmonik'},
   {id:'deger',name:'Nota ve sus değerleri'},
   {id:'olcu',name:'Ölçü rakamları'},
+  {id:'bilesik',name:'Bileşik ölçü (6/8) · Noktalı sekizlik'},
   {id:'gurluk',name:'Gürlük terimleri'},
   {id:'artik',name:'Artikülasyon işaretleri'},
   {id:'tonalite',name:'Tonalite apartmanı ⭐'},
@@ -515,6 +523,18 @@ tonalite(){
   const w=pick([['Mi minör','Fa♯'],['Re minör','Si♭'],['La minör','işaretsiz']]);
   return mc('tonalite',`Hangisi yanlış eşleşme?`,pick(['Mi minör – Si♭','Re minör – Fa♯','La minör – Fa♯','Sol Majör – Si♭','Fa Majör – Fa♯']),['Mi minör – Fa♯','Re minör – Si♭','La minör – işaretsiz','Sol Majör – Fa♯','Fa Majör – Si♭','Do Majör – işaretsiz'],'Doğru katlar: Sol M–Mi m: Fa♯ · Do M–La m: işaretsiz · Fa M–Re m: Si♭.');
 },
+bilesik(){
+  const r=rnd(9);
+  if(r===0)return mc('bilesik','6/8 ölçüsü kaç zamanlıdır?','2 zamanlı (üçerli)',['2 zamanlı (üçerli)','6 zamanlı','3 zamanlı (ikişerli)','2 zamanlı (ikişerli)'],'6/8 = iki zamanlı üçerli bileşik ölçü: her zaman 3 sekizliğe bölünür.');
+  if(r===1)return mc('bilesik','6/8 ölçüsünde süre birimi hangisi?','Noktalı dörtlük',['Noktalı dörtlük','Sekizlik','Dörtlük','Noktalı ikilik'],'Bileşik ölçüde süre birimi noktalı nota: 6/8’de noktalı dörtlük.');
+  if(r===2)return mc('bilesik','6/8 ölçüsünde süre biriminin alt bölünmesi nedir?','3 sekizlik',['3 sekizlik','2 sekizlik','4 on altılık','2 dörtlük'],'Noktalı dörtlük = 3 sekizlik → “1 ve ve 2 ve ve” diye sayılır.');
+  if(r===3)return mc('bilesik','6/8 ölçüsü nasıl sayılır?','1 ve ve – 2 ve ve',['1 ve ve – 2 ve ve','1 ve – 2 ve','1 2 3 4 5 6','1 – 2 – 3'],'İki zaman, her zaman üçe bölünür: 1 ve ve – 2 ve ve.',{staff:{items:[{...n('A4'),dur:'e',beam:'start',stem:'up',label:'1'},{...n('A4'),dur:'e',beam:'mid',stem:'up',label:'ve'},{...n('A4'),dur:'e',beam:'end',stem:'up',label:'ve'},{...n('A4'),dur:'e',beam:'start',stem:'up',label:'2'},{...n('A4'),dur:'e',beam:'mid',stem:'up',label:'ve'},{...n('A4'),dur:'e',beam:'end',stem:'up',label:'ve'}],o:{time:'6/8'}}});
+  if(r===4)return mc('bilesik','6/8 ölçüsünün tamamını tek başına dolduran nota?','Noktalı ikilik',['Noktalı ikilik','İkilik','Birlik','Noktalı dörtlük'],'6/8 = noktalı dörtlük + noktalı dörtlük = noktalı ikilik (6 sekizlik).');
+  if(r===5){const q=pick([['2/4','Basit ölçü (ikişerli)'],['3/4','Basit ölçü (ikişerli)'],['6/8','Bileşik ölçü (üçerli)']]);return mc('bilesik',`${q[0]} basit ölçü mü, bileşik ölçü mü?`,q[1],['Basit ölçü (ikişerli)','Bileşik ölçü (üçerli)'],'Basit ölçülerde zaman ikiye (2 sekizlik), bileşik ölçülerde üçe (3 sekizlik) bölünür.')}
+  if(r===6)return mc('bilesik','Noktalı sekizlik kaç on altılık eder?','3 on altılık',['3 on altılık','2 on altılık','4 on altılık','1 on altılık'],'Sekizlik = 2 on altılık; nokta yarısını ekler → 3 on altılık.');
+  if(r===7)return mc('bilesik','Noktalı sekizlik + on altılık toplam ne kadar eder?','Bir dörtlük (1 vuruş)',['Bir dörtlük (1 vuruş)','Bir ikilik','Bir sekizlik','Noktalı dörtlük'],'3 on altılık + 1 on altılık = 4 on altılık = 1 dörtlük. “Taa-fe” diye okunur, 1-2-3 / 4 sayılır.',{staff:{items:[{...n('B4'),dur:'e',dot:true,beam:'start',stem:'up'},{...n('B4'),dur:'s',beam:'end',stem:'up'}],o:{noClef:true,end:false,width:140}}});
+  return mc('bilesik','Noktalı sekizlik – on altılık grubu nasıl okunur/sayılır?','Taa-fe · 1 2 3 / 4',['Taa-fe · 1 2 3 / 4','Ta-fe · 1 / 2 3 4','Ta-ta · 1 2 / 3 4','Taa-a · 1 2 3 4'],'Noktalı sekizlik 3 on altılık sürer (1 2 3), on altılık 1 (4): “taa – fe”.',{staff:{items:[{...n('B4'),dur:'e',dot:true,beam:'start',stem:'up',label:'taa'},{...n('B4'),dur:'s',beam:'end',stem:'up',label:'fe'}],o:{noClef:true,end:false,width:140}}});
+},
 besteci(){
   const c=pick(COMP);const r=rnd(4);
   if(r===0)return mc('besteci',`${c[1]} eserinin bestecisi kim?`,c[0],COMP.map(x=>x[0]),`${c[1]} – ${c[0]} (${c[3]} dönemi).`);
@@ -544,7 +564,7 @@ let view='ana';
 function go(v){stopAll();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-const APP_VER='5 · 06.12.2026';
+const APP_VER='6 · 09.12.2026';
 async function forceUpdate(){
   toast('Güncelleniyor…');
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
@@ -634,6 +654,20 @@ RENDER.konu=function(){
     ex('2/4: her ölçüde 2 dörtlük',[{...n('C4'),dur:'q'},{...n('D4'),dur:'q',bar:true},{...n('E4'),dur:'h',bar:true},{...n('E4'),dur:'q'},{...n('D4'),dur:'q',bar:true},{...n('C4'),dur:'h'}],{time:'2/4'}),
     ex('3/4',[{...n('G4'),dur:'q'},{...n('A4'),dur:'e',beam:'start',stem:'up'},{...n('A4'),dur:'e',stem:'up'},{...n('B4'),dur:'q',bar:true},{...n('C5'),dur:'h'},{...n('G4'),dur:'q'}],{time:'3/4'}),
     testBtn('olcu'));
+  K('Bileşik ölçüler (üçerli) · 6/8','yeni',
+    `<p><b>İki zamanlı üçerli</b> ölçü: <b>6/8</b>. Her ölçüde 2 zaman var, her zaman <b>3 sekizliğe</b> bölünür.</p>
+    <p><b>Süre birimi:</b> noktalı dörtlük · <b>Alt bölünmesi:</b> 3 sekizlik · <b>Sayılışı:</b> 1 ve ve – 2 ve ve</p>
+    <p>Noktalı dörtlük + noktalı dörtlük = 6/8 = <b>noktalı ikilik</b> (bir ölçünün tamamı).</p>
+    <p class="small muted">Basit ölçülerde (2/4, 3/4) zaman ikiye, bileşik ölçülerde üçe bölünür.</p>`,
+    ex('6/8: 1 ve ve – 2 ve ve',[{...n('A4'),dur:'e',beam:'start',stem:'up',label:'1'},{...n('A4'),dur:'e',beam:'mid',stem:'up',label:'ve'},{...n('A4'),dur:'e',beam:'end',stem:'up',label:'ve'},{...n('A4'),dur:'e',beam:'start',stem:'up',label:'2'},{...n('A4'),dur:'e',beam:'mid',stem:'up',label:'ve'},{...n('A4'),dur:'e',beam:'end',stem:'up',label:'ve',bar:true},{...n('A4'),dur:'q',dot:true,label:'1'},{...n('A4'),dur:'q',dot:true,label:'2',bar:true},{...n('A4'),dur:'h',dot:true,label:'1 – 2'}],{time:'6/8',names:false},100),
+    testBtn('bilesik'));
+  K('Noktalı sekizlik – on altılık (taa-fe)','yeni',
+    `<p><b>Noktalı sekizlik</b> = 3 on altılık sürer, yanındaki <b>on altılık</b> 1 → toplam bir dörtlük (1 vuruş).</p>
+    <p>Okunuşu: <b>taa – fe</b> · Sayılışı: <b>1 2 3 / 4</b> (taa: 1-2-3, fe: 4)</p>
+    <p>Kuyrukları birleşik yazılırsa <b>gruplu hali</b>, ayrı ayrı bayraklı yazılırsa <b>grupsuz hali</b>.</p>`,
+    ex('Gruplu hali · 4 on altılık ile karşılaştır',[{...n('B4'),dur:'e',dot:true,beam:'start',stem:'up',label:'taa'},{...n('B4'),dur:'s',beam:'end',stem:'up',label:'fe',bar:true},{...n('B4'),dur:'s',beam:'start',stem:'up',label:'1'},{...n('B4'),dur:'s',beam:'mid',stem:'up',label:'2'},{...n('B4'),dur:'s',beam:'mid',stem:'up',label:'3'},{...n('B4'),dur:'s',beam:'end',stem:'up',label:'4'}],{names:false,noClef:true,end:false},60),
+    ex('Grupsuz hali',[{...n('B4'),dur:'e',dot:true,stem:'up',label:'taa'},{...n('B4'),dur:'s',stem:'up',label:'fe'}],{names:false,noClef:true,end:false,width:160},60),
+    testBtn('bilesik'));
   K('Gürlük terimleri','27.09 · 08.10',
     `<table class="t"><tr><th></th><th>Terim</th><th>Anlamı</th></tr>${DYN.map(d=>`<tr><td><b><i>${d[0]}</i></b></td><td>${d[1]}</td><td>${d[2]}</td></tr>`).join('')}</table>
     <p>Kuvvetliden hafife: <b>ff – f – mf – mp – p – pp</b>.</p>
@@ -831,12 +865,16 @@ function genMelody(ton,len){
 // Defterdeki dikteler (öğrencinin defterinden aktarıldı)
 const DEFTER_DIKTE={
   DLam:{name:'La minör (defter, 16 ölçü)',tonic:'A4',m:[['A4 G#4'],['A4 B4'],['C5:h'],['B4 A4'],['B4 C5'],['D5 E5'],['F5:h'],['E5:h'],['D5:h'],['E5 D5'],['C5 B4'],['A4:h'],['B4 C5'],['B4 A4'],['G#4:h'],['A4:h']],keys:['G#4','A4','B4','C5','D5','E5','F5']},
+  NG7:{name:'Re minör – N.G. No:7 (16 ölçü)',tonic:'D4',key:-1,time:'2/4',m:[['D4:h'],['C#4:h'],['D4 E4'],['F4:h'],['E4 D4'],['E4 F4'],['G4 A4'],['Bb4:h'],['A4:h'],['Bb4 A4'],['G4 F4'],['E4:h'],['E4 D4'],['D4 E4'],['E4 C#4'],['D4:h']],keys:['C#4','D4','E4','F4','G4','A4','Bb4']},
+  NG14:{name:'Fa majör – N.G. No:14, Noel Gallon (16 ölçü)',tonic:'F4',key:-1,time:'3/4',m:[['F4:h G4'],['A4 Bb4 Bb4'],['D5 Bb4 G4'],['Bb4:h.'],['D5 D5 F5'],['D5:e D5:e Bb4:h'],['C5:h Bb4:e A4:e'],['G4:h.'],['A4 Bb4 C5'],['A4:e G4:e G4:h'],['F4 E4:h'],['E4:h.'],['C4 E4 E4'],['F4 G4 E4'],['E4:h D4:e E4:e'],['F4:h.']],keys:['C4','D4','E4','F4','G4','A4','Bb4','C5','D5','F5']},
   DDoM:{name:'Do majör (defter, 16 ölçü)',tonic:'C4',m:[['C4 D4'],['E4:h'],['E4 D4'],['D4:h'],['C4 D4'],['E4 F4'],['G4 A4'],['G4:h'],['A4 B4'],['C5 B4'],['A4:h'],['G4:h'],['F4 E4'],['D4:h'],['C4:h'],['C5:h']],keys:['C4','D4','E4','F4','G4','A4','B4','C5']}
 };
 function defterMelody(id){
   const D=DEFTER_DIKTE[id];const items=[];
-  D.m.forEach((ms,mi)=>{const toks=ms[0].split(' ');toks.forEach((t,j)=>{const [nn,du]=t.split(':');items.push(Object.assign(n(nn),{dur:du||'q',bar:j===toks.length-1&&mi<D.m.length-1}))})});
-  return {items,choices:D.keys.map(n),tonic:D.tonic,title:D.name};
+  D.m.forEach((ms,mi)=>{const toks=ms[0].split(' ');const mitems=toks.map((t,j)=>{const [nn,du]=t.split(':');const dd=du||'q';return Object.assign(n(nn),{dur:dd.replace('.',''),dot:dd.endsWith('.'),bar:j===toks.length-1&&mi<D.m.length-1})});
+    for(let j=0;j+1<mitems.length;j++)if(mitems[j].dur==='e'&&mitems[j+1].dur==='e'&&!mitems[j].beam){Object.assign(mitems[j],{beam:'start',stem:'up'});Object.assign(mitems[j+1],{beam:'end',stem:'up'});j++}
+    items.push(...mitems)});
+  return {items,choices:D.keys.map(n),tonic:D.tonic,title:D.name,key:D.key||0,time:D.time||'2/4'};
 }
 function splitRows(items,per){ // her satırda 'per' ölçü
   const rows=[[]];let m=0;items.forEach((x,i)=>{rows[rows.length-1].push({x,i});if(x.bar){m++;if(m%per===0)rows.push([])}});
@@ -844,7 +882,7 @@ function splitRows(items,per){ // her satırda 'per' ölçü
 }
 function earDictation(root){
   if(!dk.src)dk.src='gen';
-  const c0=h('div',{class:'chips'});[['gen','Yeni dikte'],['DLam','Defter: La minör'],['DDoM','Defter: Do majör']].forEach(s=>c0.append(h('button',{class:'chip'+(dk.src===s[0]?' on':''),on:{click:()=>{dk.src=s[0];store.set('dk',dk);RENDER.kulak()}}},s[1])));
+  const c0=h('div',{class:'chips'});[['gen','Yeni dikte'],['DLam','Defter: La minör'],['DDoM','Defter: Do majör'],['NG7','N.G. 7 · Re minör'],['NG14','N.G. 14 · Fa majör']].forEach(s=>c0.append(h('button',{class:'chip'+(dk.src===s[0]?' on':''),on:{click:()=>{dk.src=s[0];store.set('dk',dk);RENDER.kulak()}}},s[1])));
   root.append(c0);
   if(dk.src==='gen'){
     const c1=h('div',{class:'chips'});[['DoM','Do majör'],['Lam','La minör']].forEach(s=>c1.append(h('button',{class:'chip'+(dk.ton===s[0]?' on':''),on:{click:()=>{dk.ton=s[0];store.set('dk',dk);RENDER.kulak()}}},s[1])));
@@ -859,7 +897,7 @@ function earDictation(root){
   function rowsView(items,o){
     const wrap=h('div');
     splitRows(items,4).forEach((r,ri)=>{
-      const its=r.map(e=>e.x);const box=staffBox(its.map((x,k)=>k===its.length-1?Object.assign({},x,{bar:false}):x),Object.assign({time:ri===0?'2/4':null,end:false},o));
+      const its=r.map(e=>e.x);const box=staffBox(its.map((x,k)=>k===its.length-1?Object.assign({},x,{bar:false}):x),Object.assign({time:ri===0?(mel.time||'2/4'):null,key:mel.key||0,end:false},o));
       box.svg.setAttribute('width','100%');box.svg.removeAttribute('height');box.style.overflow='visible';
       const realSub=r.map(e=>mel.items[e.i]);
       wrap.append(h('div',{class:'row',style:'flex-wrap:nowrap;align-items:center;gap:4px'},h('button',{class:'play',style:'padding:6px 9px',on:{click:()=>play(realSub)}},'▶'),h('div',{style:'flex:1;min-width:0'},box)));
@@ -869,7 +907,7 @@ function earDictation(root){
   function render(){
     card.innerHTML='';
     if(mel.title)card.append(h('div',{style:'font-weight:700;margin-bottom:4px'},mel.title));
-    const items=mel.items.map((x,i)=>{if(i<ans.length){const a=ans[i];let col=null;if(checked)col=(a.d===x.d&&a.a===x.a)?'var(--ok)':'var(--bad)';return Object.assign({},a,{dur:x.dur,bar:x.bar,color:col||(i===0?'var(--muted)':null)})}return Object.assign(n('B4'),{dur:x.dur,bar:x.bar,color:'var(--border)',label:i===ans.length?'▲':'?'})});
+    const items=mel.items.map((x,i)=>{if(i<ans.length){const a=ans[i];let col=null;if(checked)col=(a.d===x.d&&a.a===x.a)?'var(--ok)':'var(--bad)';return Object.assign({},a,{dur:x.dur,dot:x.dot,beam:x.beam,stem:x.stem,bar:x.bar,color:col||(i===0?'var(--muted)':null)})}return {d:34,a:(mel.key||0)<0?-1:0,dur:x.dur,dot:x.dot,beam:x.beam,stem:x.stem,bar:x.bar,color:'var(--border)',label:i===ans.length?'▲':'?'}});
     card.append(rowsView(items,{names:false}));
     if(checked){const right=mel.items.filter((x,i)=>ans[i]&&ans[i].d===x.d&&ans[i].a===x.a).length;
       card.append(h('div',{class:'fb '+(right===mel.items.length?'ok':'bad')},`${right}/${mel.items.length} doğru. Doğrusu:`),rowsView(mel.items.map(x=>({...x})),{names:true}));
