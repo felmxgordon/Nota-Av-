@@ -1,0 +1,145 @@
+{
+  "surum": "2026-12-09",
+  "not": "Bilgiler resmi sürüm notları ve haberlerden derlenmiştir. Fiyatlar ve özellikler bölgeye ve plana göre değişir; satın almadan önce resmi siteyi kontrol et.",
+  "haftanin_ipucu": "Kritik bir sözleşme analizini maskeleyerek iki farklı modele yaptır. İkisinin de bulduğu riskler güçlü sinyaldir; yalnızca birinin bulduklarını ayrıca incele.",
+  "araclar": [
+    {
+      "id": "claude",
+      "ad": "Claude",
+      "firma": "Anthropic",
+      "renk": "#d97757",
+      "ozet": "Uzun belge, titiz yazı, akıl yürütme, kod ve iş devretme (doküman, tablo, sunum, uygulama üretme) konusunda güçlü asistan.",
+      "en_iyi": ["Sözleşme ve şartname inceleme", "Uzun belge analizi ve karşılaştırma", "Nüanslı Türkçe/İngilizce yazı", "Kendi uygulamanı yaptırma", "Doküman, tablo, sunum üretimi", "Çok adımlı işleri devretme"],
+      "dikkat": ["Görsel (fotoğraf) üretmez; tasarım/düzen işleri yapar", "Şirket verisinde kurumsal hesap ve politika kontrolü gerekir"],
+      "sana_faydasi": "Satın alma dosyaların (şartname, teklif karşılaştırma, sözleşme revizyonu) ve kendi telefon uygulamaların için ana çalışma aracın olabilir. Her iş türü için ayrı proje aç.",
+      "paketler": [
+        { "ad": "Free", "aciklama": "Temel sohbet, sınırlı kullanım." },
+        { "ad": "Pro", "aciklama": "Daha yüksek limit, projeler, araştırma, güçlü modellere erişim." },
+        { "ad": "Max", "aciklama": "Çok yoğun kullanım için yüksek limitler ve öncelikli erişim." },
+        { "ad": "Team / Enterprise", "aciklama": "Kurumsal yönetim, güvenlik ve paylaşım özellikleri." }
+      ],
+      "yenilikler": [
+        { "tarih": "2026-11-12", "baslik": "Claude Fable 5.2 ve Mythos 5.2", "aciklama": "En zor teknik problemler için yeni üst seviye modeller duyuruldu.", "faydasi": "Çok karmaşık analiz ve uygulama geliştirme işlerinde daha yüksek kalite." },
+        { "tarih": "2026-11-12", "baslik": "Claude for Manufacturing eklentisi", "aciklama": "Üreticiler için teklif, kalite raporu ve tedarikçi talebi taslağı hazırlayan 17 beceri ve 4 bağlayıcılık bir paket.", "faydasi": "Tedarikçi talepleri ve teklif süreçleri için doğrudan ilgili; şirketinde kullanılabilirliğini değerlendir." },
+        { "tarih": "2026-09-25", "baslik": "Claude Opus 5.5", "aciklama": "5.5 ailesinin ilk modeli; Opus 5'e göre daha düşük maliyetle üst düzey performans.", "faydasi": "Günlük ağır işlerde (sözleşme, rapor, analiz) güçlü varsayılan model." },
+        { "tarih": "2026-09-16", "baslik": "Cowork her sohbette", "aciklama": "Rapor, tablo, sunum gibi büyük işleri mod seçmeden doğrudan sohbetten devretme.", "faydasi": "\"Bu teklifleri karşılaştırıp yönetime sunum hazırla\" gibi işleri tek mesajla verebilirsin." }
+      ],
+      "link": "https://claude.ai"
+    },
+    {
+      "id": "chatgpt",
+      "ad": "ChatGPT",
+      "firma": "OpenAI",
+      "renk": "#10a37f",
+      "ozet": "En geniş özellik yelpazesine sahip genel amaçlı asistan: görsel üretimi, gelişmiş ses, eklentiler, Word entegrasyonu, kodlama (Codex).",
+      "en_iyi": ["Görsel üretimi ve düzenleme", "Sesli sohbet ve canlı dikte", "Ses kaydı yükleyip özetletme", "Word içinde çalışma", "Geniş eklenti ekosistemi"],
+      "dikkat": ["Özellikler plana ve bölgeye göre çok değişiyor", "Bazı yeni özellikler önce ABD'de çıkıyor"],
+      "sana_faydasi": "Etkinlik görselleri (davetiye, afiş), sesli müzakere provası ve toplantı ses kayıtlarını özetletmek için iyi bir ikinci araç. Kritik analizlerde ikinci görüş için de kullan.",
+      "paketler": [
+        { "ad": "Free / Go", "aciklama": "Temel kullanım; Go daha düşük fiyatlı ara paket." },
+        { "ad": "Plus", "aciklama": "Daha yüksek limitler ve gelişmiş modeller." },
+        { "ad": "Pro", "aciklama": "En yüksek limitler, Work ve Codex kullanım hakları." },
+        { "ad": "Business / Enterprise", "aciklama": "Kurumsal yönetim ve veri koruma." }
+      ],
+      "yenilikler": [
+        { "tarih": "2026-12-11", "baslik": "Eski sesli modların kapatılması", "aciklama": "Advanced ve Standard voice kaldırılıyor; sesli sohbet GPT-Live modeliyle devam ediyor.", "faydasi": "Sesli müzakere provası için daha doğal konuşma." },
+        { "tarih": "2026-11-18", "baslik": "Live Dictation", "aciklama": "Canlı dikte tüm planlarda ve platformlarda yaygınlaşıyor.", "faydasi": "Telefonda yürürken düşüncelerini metne dökmek." },
+        { "tarih": "2026-11-04", "baslik": "ChatGPT Images 2.6", "aciklama": "Daha hızlı ve düzenlemelerde detayı daha iyi koruyan görsel modeli.", "faydasi": "Etkinlik görsellerini adım adım düzenlemek." },
+        { "tarih": "2026-10-07", "baslik": "GPT-6 ve Intelligent UI", "aciklama": "Yeni nesil model ve cevaba göre şekillenen arayüz.", "faydasi": "Karmaşık sorularda daha zengin, etkileşimli cevaplar." },
+        { "tarih": "2026-10-06", "baslik": "Ses dosyası yükleme", "aciklama": "Ücretli planlarda ses kayıtlarını yükleyip transkript ve özet alma.", "faydasi": "Toplantı kayıtlarından karar ve aksiyon listesi." },
+        { "tarih": "2026-09-17", "baslik": "ChatGPT for Word", "aciklama": "Word içinde ChatGPT eklentisi, ücretsiz plan dahil.", "faydasi": "Şartname ve sözleşme taslaklarını Word'den çıkmadan düzenlemek." }
+      ],
+      "link": "https://chatgpt.com"
+    },
+    {
+      "id": "gemini",
+      "ad": "Gemini",
+      "firma": "Google",
+      "renk": "#4285f4",
+      "ozet": "Google ekosistemine (Gmail, Drive, Dokümanlar, Takvim, Haritalar, YouTube) derin entegre asistan; video üretimi ve ajan özellikleri.",
+      "en_iyi": ["Gmail/Drive içeriğiyle çalışma", "Video üretimi (Omni)", "Android ve Google uygulamalarında yerleşik kullanım", "Günlük brifing", "Gem'lerle özel asistanlar"],
+      "dikkat": ["Kurumsal veriler için şirketin Google Workspace politikası belirleyici", "Bazı ajan özellikleri üst paketlerde"],
+      "sana_faydasi": "Kişisel Gmail/Drive işlerinde ve seyahat/harita planlamasında pratik. Eski Gem'lerini Claude projelerine taşıdıysan, karşılaştırma ve ikinci görüş için kullanmaya devam edebilirsin.",
+      "paketler": [
+        { "ad": "Ücretsiz", "aciklama": "Temel Gemini erişimi." },
+        { "ad": "Google AI Plus", "aciklama": "Giriş seviyesi ücretli paket." },
+        { "ad": "Google AI Pro", "aciklama": "Gelişmiş modeller ve daha yüksek limitler." },
+        { "ad": "Google AI Ultra", "aciklama": "En gelişmiş modeller, ajan özellikleri ve en yüksek limitler." }
+      ],
+      "yenilikler": [
+        { "tarih": "2026-05-19", "baslik": "Gemini 3.5 Flash, Omni, Spark, Daily Brief", "aciklama": "Google I/O 2026'da yeni hızlı model, video modeli Omni, kişisel iş akışları kuran Spark ajanı, sabah brifingi ve yeniden tasarlanmış uygulama duyuruldu.", "faydasi": "Gmail ve Dokümanlar üzerinde otomatik iş akışları; sunumlar için kısa videolar." }
+      ],
+      "link": "https://gemini.google.com"
+    },
+    {
+      "id": "copilot",
+      "ad": "Microsoft 365 Copilot",
+      "firma": "Microsoft",
+      "renk": "#7f5af0",
+      "ozet": "Outlook, Teams, Word, Excel, PowerPoint ve SharePoint içinde, şirket verilerine (yetkin dahilinde) erişerek çalışan kurumsal asistan.",
+      "en_iyi": ["Outlook e-posta zincirleri", "Teams toplantı özetleri", "Excel ve PowerPoint içinde çalışma", "Şirket dokümanlarında arama", "Kurumsal güvenlik çerçevesi"],
+      "dikkat": ["Tam özellikler için şirketin lisans alması gerekir", "Özellikler önce 'Frontier' erken erişim programına gelir"],
+      "sana_faydasi": "Şirketin Microsoft 365 kullanıyorsa ve Copilot lisansı varsa, şirket içi e-posta/toplantı/doküman işlerinde en güvenli ve doğal seçenek. BT birimine lisans durumunu sor.",
+      "paketler": [
+        { "ad": "Copilot Chat", "aciklama": "Microsoft 365 kullanıcıları için web tabanlı sohbet." },
+        { "ad": "Microsoft 365 Copilot", "aciklama": "Uygulamalar içinde, iş verileriyle çalışan kurumsal lisans." },
+        { "ad": "Copilot Studio", "aciklama": "Kurum içi ajan ve iş akışı oluşturma." }
+      ],
+      "yenilikler": [
+        { "tarih": "2026-11-30", "baslik": "Kasım 2026 güncellemeleri (Ignite)", "aciklama": "Oturumlar arası bağlamı koruyan Workspace ve hafıza iyileştirmeleri, yeni eklentiler, çalışanlar için rehberli Copilot eğitimleri.", "faydasi": "Uzun süren projelerde (ihale süreci) bağlamın korunması." },
+        { "tarih": "2026-10-30", "baslik": "Cowork ve Projeler", "aciklama": "Copilot Cowork'te finans dahil senaryolar için görev kataloğu; Planner görevlerini bağlam olarak kullanma; Projeler özelliği Copilot Chat'e geliyor.", "faydasi": "Planner'daki işlerden doğrudan teslimat hazırlamak." }
+      ],
+      "link": "https://www.microsoft.com/microsoft-365/copilot"
+    },
+    {
+      "id": "perplexity",
+      "ad": "Perplexity",
+      "firma": "Perplexity AI",
+      "renk": "#20b8cd",
+      "ozet": "Kaynak gösteren hızlı web araştırması ve tek yerden birden fazla modele erişim; 'Computer' ile çok adımlı ajan görevleri.",
+      "en_iyi": ["Kaynaklı hızlı cevap", "Güncel haber ve fiyat takibi", "Farklı modelleri aynı arayüzde deneme", "Ürün karşılaştırma"],
+      "dikkat": ["Kaynak gösterilmesi doğruluk garantisi değildir; linki kontrol et"],
+      "sana_faydasi": "Tedarikçi haberleri, emtia/fiyat gelişmeleri ve hızlı pazar sorularında kaynaklı ilk tarama için ideal.",
+      "paketler": [
+        { "ad": "Free", "aciklama": "Temel arama ve cevap." },
+        { "ad": "Pro", "aciklama": "Gelişmiş modeller, daha fazla derin araştırma." },
+        { "ad": "Max", "aciklama": "En yüksek limitler ve ajan özellikleri." },
+        { "ad": "Enterprise", "aciklama": "Kurumsal kullanım." }
+      ],
+      "yenilikler": [
+        { "tarih": "2026-11-24", "baslik": "Çoklu ajan takım arkadaşları mobilde ve Chrome eklentisinde", "aciklama": "Ajan özellikleri telefona ve tarayıcı eklentisine genişledi.", "faydasi": "Telefondan çok adımlı araştırma başlatmak." },
+        { "tarih": "2026-08-24", "baslik": "Yeni model seçenekleri", "aciklama": "Pro ve Max'te Grok 4.6, Computer'da DeepSeek V4 Pro ve GPT-5.6 modelleri.", "faydasi": "Aynı soruyu farklı modellerle hızlıca karşılaştırmak." }
+      ],
+      "link": "https://www.perplexity.ai"
+    },
+    {
+      "id": "notebooklm",
+      "ad": "NotebookLM",
+      "firma": "Google",
+      "renk": "#f4b400",
+      "ozet": "Yalnızca yüklediğin kaynaklara dayanarak cevap veren araştırma defteri; sesli özet (podcast tarzı), çalışma kartları ve raporlar.",
+      "en_iyi": ["Belgelerine sadık cevaplar", "Sesli özetler", "Öğrenme materyali üretimi", "Çok sayıda kaynağı birlikte sorgulama"],
+      "dikkat": ["Kaynak dışındaki bilgiyi bilerek kullanmaz; genel bilgi için uygun değil"],
+      "sana_faydasi": "Şirket prosedürleri, mevzuat ve uzun teknik dokümanlardan soru sorulabilir bir bilgi bankası; yolda dinleyebileceğin sesli özetler.",
+      "paketler": [
+        { "ad": "Ücretsiz", "aciklama": "Temel kullanım." },
+        { "ad": "Google AI planlarıyla", "aciklama": "Daha yüksek limitler ve ek özellikler." }
+      ],
+      "yenilikler": [],
+      "link": "https://notebooklm.google.com"
+    },
+    {
+      "id": "digerleri",
+      "ad": "Diğerleri: Grok, DeepSeek, Mistral",
+      "firma": "xAI · DeepSeek · Mistral AI",
+      "renk": "#888888",
+      "ozet": "Grok (X/Twitter'daki gündeme erişim), DeepSeek (açık ağırlıklı, düşük maliyetli modeller), Mistral Le Chat (Avrupa merkezli, açık modeller).",
+      "en_iyi": ["Grok: X'teki güncel gündem", "DeepSeek: açık ağırlıklı model, geliştiriciler için", "Mistral: Avrupa veri politikaları, açık modeller"],
+      "dikkat": ["Şirket verisi için veri saklama ve sunucu konumu politikalarını mutlaka kontrol et"],
+      "sana_faydasi": "Günlük iş için gerekli değil; meraktan veya ikinci/üçüncü görüş için denenebilir. Gizli şirket verisi yükleme.",
+      "paketler": [],
+      "yenilikler": [],
+      "link": ""
+    }
+  ]
+}
