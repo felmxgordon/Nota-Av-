@@ -564,7 +564,7 @@ let view='ana';
 function go(v){stopAll();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-const APP_VER='6 · 09.12.2026';
+const APP_VER='7 · 09.12.2026';
 async function forceUpdate(){
   toast('Güncelleniyor…');
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
@@ -865,8 +865,8 @@ function genMelody(ton,len){
 // Defterdeki dikteler (öğrencinin defterinden aktarıldı)
 const DEFTER_DIKTE={
   DLam:{name:'La minör (defter, 16 ölçü)',tonic:'A4',m:[['A4 G#4'],['A4 B4'],['C5:h'],['B4 A4'],['B4 C5'],['D5 E5'],['F5:h'],['E5:h'],['D5:h'],['E5 D5'],['C5 B4'],['A4:h'],['B4 C5'],['B4 A4'],['G#4:h'],['A4:h']],keys:['G#4','A4','B4','C5','D5','E5','F5']},
-  NG7:{name:'Re minör – N.G. No:7 (16 ölçü)',tonic:'D4',key:-1,time:'2/4',m:[['D4:h'],['C#4:h'],['D4 E4'],['F4:h'],['E4 D4'],['E4 F4'],['G4 A4'],['Bb4:h'],['A4:h'],['Bb4 A4'],['G4 F4'],['E4:h'],['E4 D4'],['D4 E4'],['E4 C#4'],['D4:h']],keys:['C#4','D4','E4','F4','G4','A4','Bb4']},
-  NG14:{name:'Fa majör – N.G. No:14, Noel Gallon (16 ölçü)',tonic:'F4',key:-1,time:'3/4',m:[['F4:h G4'],['A4 Bb4 Bb4'],['D5 Bb4 G4'],['Bb4:h.'],['D5 D5 F5'],['D5:e D5:e Bb4:h'],['C5:h Bb4:e A4:e'],['G4:h.'],['A4 Bb4 C5'],['A4:e G4:e G4:h'],['F4 E4:h'],['E4:h.'],['C4 E4 E4'],['F4 G4 E4'],['E4:h D4:e E4:e'],['F4:h.']],keys:['C4','D4','E4','F4','G4','A4','Bb4','C5','D5','F5']},
+  NG7:{name:'Re minör – N.G. No:7 (16 ölçü)',tonic:'D4',key:-1,time:'2/4',m:[['D4:h'],['C#4:h'],['D4 E4'],['F4:h'],['E4 D4'],['E4 F4'],['G4 A4'],['Bb4:h'],['G4:h'],['Bb4 A4'],['G4 E4'],['E4:h'],['F4 E4'],['D4 E4'],['D4 C#4'],['D4:h']],keys:['C#4','D4','E4','F4','G4','A4','Bb4']},
+  NG14:{name:'Fa majör – N.G. No:14, Noel Gallon (16 ölçü)',tonic:'F4',key:-1,time:'3/4',m:[['F4:h G4'],['A4 Bb4 C5'],['D5 C5 A4'],['C5:h.'],['D5 E5 F5'],['E5:e D5:e C5:h'],['C5:h Bb4:e A4:e'],['G4:h.'],['A4 Bb4 C5'],['Bb4:e G4:e G4:h'],['F4 E4:h'],['E4:h.'],['C4 D4 E4'],['F4 G4 E4'],['E4:h E4:e E4:e'],['F4:h.']],keys:['C4','D4','E4','F4','G4','A4','Bb4','C5','D5','E5','F5']},
   DDoM:{name:'Do majör (defter, 16 ölçü)',tonic:'C4',m:[['C4 D4'],['E4:h'],['E4 D4'],['D4:h'],['C4 D4'],['E4 F4'],['G4 A4'],['G4:h'],['A4 B4'],['C5 B4'],['A4:h'],['G4:h'],['F4 E4'],['D4:h'],['C4:h'],['C5:h']],keys:['C4','D4','E4','F4','G4','A4','B4','C5']}
 };
 function defterMelody(id){
