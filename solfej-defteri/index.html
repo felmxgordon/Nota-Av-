@@ -107,7 +107,9 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .pill{display:inline-block;font-size:12px;padding:3px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
 kbd{font-family:var(--music);font-size:18px}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-html.tv{zoom:1.45}
+html.tv #app{max-width:900px}
+html.tv body{font-size:17px}
+html.tv .staffbox{overflow-x:auto}
 html.tv :focus{outline:4px solid var(--gold);outline-offset:3px;box-shadow:0 0 0 7px rgba(169,120,47,.25)}
 html.tv nav.tabbar button:focus{background:var(--accent-soft);border-radius:12px}
 </style>
@@ -722,7 +724,7 @@ let view='ana';
 function go(v){stopAll();if(typeof clearQT==='function')clearQT();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-const APP_VER='10 · 20.12.2026';
+const APP_VER='11 · 20.12.2026';
 async function forceUpdate(){
   toast('Güncelleniyor…');
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
@@ -1211,22 +1213,42 @@ if(IS_TV)document.documentElement.classList.add('tv');
 if(IS_TV||IN_APP){
   const vis=e=>{if(e.disabled||e.offsetParent===null&&getComputedStyle(e).position!=='fixed')return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0};
   const focusables=()=>[...document.querySelectorAll('button,summary,input,a[href],[tabindex]:not([tabindex="-1"])')].filter(e=>!e.closest('.hidden')&&vis(e));
+  const inBar=e=>!!e.closest('nav.tabbar');
+  const barH=()=>{const t=document.getElementById('tabbar');return t?t.getBoundingClientRect().height:0};
+  const inView=(e,full)=>{const r=e.getBoundingClientRect(),bot=innerHeight-barH();return full?(r.top>=0&&r.bottom<=bot):(r.bottom>8&&r.top<bot-8)};
+  const pickDir=(cur,pool,k)=>{const a=cur.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
+    pool.forEach(e=>{if(e===cur)return;const b=e.getBoundingClientRect(),bx=b.left+b.width/2,by=b.top+b.height/2,dx=bx-ax,dy=by-ay;let main,side;
+      if(k==='ArrowDown'){if(b.top<a.bottom-4)return;main=dy;side=Math.abs(dx)}else if(k==='ArrowUp'){if(b.bottom>a.top+4)return;main=-dy;side=Math.abs(dx)}
+      else if(k==='ArrowRight'){if(b.left<a.right-4||Math.abs(dy)>Math.max(a.height,b.height))return;main=dx;side=Math.abs(dy)}else{if(b.right>a.left+4||Math.abs(dy)>Math.max(a.height,b.height))return;main=-dx;side=Math.abs(dy)}
+      const sc=main+side*2.2;if(sc<bs){bs=sc;best=e}});return best};
+  const focusNoScroll=e=>{try{e.focus({preventScroll:true})}catch(_){e.focus()}};
   document.addEventListener('keydown',ev=>{
     const k=ev.key;if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return;
     const cur=document.activeElement;
     if(cur&&cur.type==='range'&&(k==='ArrowLeft'||k==='ArrowRight'))return;
+    ev.preventDefault();
     const els=focusables();if(!els.length)return;
-    if(!cur||cur===document.body||!els.includes(cur)){ev.preventDefault();els[0].focus();return}
-    const a=cur.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
-    const inBar=e=>!!e.closest('nav.tabbar');const curBar=inBar(cur);
-    const pickFrom=pool=>{best=null;bs=1e9;pool.forEach(e=>{if(e===cur)return;const b=e.getBoundingClientRect(),bx=b.left+b.width/2,by=b.top+b.height/2,dx=bx-ax,dy=by-ay;
-      let main,side;if(k==='ArrowDown'){if(b.top<a.bottom-4)return;main=dy;side=Math.abs(dx)}else if(k==='ArrowUp'){if(b.bottom>a.top+4)return;main=-dy;side=Math.abs(dx)}
-      else if(k==='ArrowRight'){if(b.left<a.right-4||Math.abs(dy)>Math.max(a.height,b.height))return;main=dx;side=Math.abs(dy)}else{if(b.right>a.left+4||Math.abs(dy)>Math.max(a.height,b.height))return;main=-dx;side=Math.abs(dy)}
-      const sc=main+side*2.2;if(sc<bs){bs=sc;best=e}})};
-    if(curBar&&(k==='ArrowLeft'||k==='ArrowRight'))pickFrom(els.filter(inBar));
-    else{pickFrom(els.filter(e=>!inBar(e)));if(!best&&!curBar&&k==='ArrowDown')pickFrom(els.filter(inBar))}
-    if(best){ev.preventDefault();best.focus({preventScroll:true});best.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}
+    const content=els.filter(e=>!inBar(e)),bar=els.filter(inBar);
+    if(!cur||cur===document.body||!els.includes(cur)){const f=content.find(e=>inView(e))||els[0];focusNoScroll(f);return}
+    if(inBar(cur)){
+      if(k==='ArrowLeft'||k==='ArrowRight'){const b=pickDir(cur,bar,k);if(b)focusNoScroll(b)}
+      else if(k==='ArrowUp'){const vis_=content.filter(e=>inView(e));const f=vis_[vis_.length-1];if(f)focusNoScroll(f);else window.scrollBy({top:-innerHeight*.6,behavior:'smooth'})}
+      else{const f=content.find(e=>inView(e));if(f)focusNoScroll(f)}
+      return;
+    }
+    if(k==='ArrowLeft'||k==='ArrowRight'){const b=pickDir(cur,content.filter(e=>inView(e)),k);if(b)focusNoScroll(b);return}
+    // yukarı / aşağı: yakında düğme varsa ona geç, yoksa sayfayı kaydır
+    const down=k==='ArrowDown',vh=innerHeight-barH();
+    const b=pickDir(cur,content,k);
+    if(b){const r=b.getBoundingClientRect(),a=cur.getBoundingClientRect();const gap=down?r.top-a.bottom:a.top-r.bottom;
+      if(gap<vh*.55){focusNoScroll(b);const rr=b.getBoundingClientRect();if(rr.bottom>vh-10||rr.top<10)window.scrollBy({top:down?rr.bottom-vh+40:rr.top-40,behavior:'smooth'});return}}
+    const atBottom=window.scrollY+innerHeight>=document.documentElement.scrollHeight-4,atTop=window.scrollY<=2;
+    if(down&&atBottom){const t=bar.find(e=>e.classList.contains('on'))||bar[0];if(t)focusNoScroll(t);return}
+    if(!down&&atTop)return;
+    window.scrollBy({top:(down?1:-1)*vh*.6,behavior:'smooth'});
+    setTimeout(()=>{if(!inView(cur,true)){const v=content.filter(e=>inView(e,true));const f=down?v[0]:v[v.length-1];if(f)focusNoScroll(f)}},380);
   });
+  document.getElementById('tabbar').addEventListener('click',()=>setTimeout(()=>{const v=document.querySelector('#app section:not(.hidden)');const f=v&&[...v.querySelectorAll('button,summary,input')].find(e=>vis(e)&&inView(e));if(f)focusNoScroll(f)},150));
   // her ekran değişiminde ilk düğmeye odaklan
   let lastTxt='';document.addEventListener('focusin',e=>{lastTxt=(e.target.textContent||'').trim()});
   const autoFocus=()=>setTimeout(()=>{const a=document.activeElement;if(!a||a===document.body||a.offsetParent===null){const v=document.querySelector('#app section:not(.hidden)');const all=v?[...v.querySelectorAll('button,summary,input')].filter(vis):[];
