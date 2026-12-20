@@ -743,7 +743,7 @@ let view='ana';
 function go(v){stopAll();if(typeof clearQT==='function')clearQT();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-const APP_VER='12 · 20.12.2026';
+const APP_VER='13 · 20.12.2026';
 async function forceUpdate(){
   toast('Güncelleniyor…');
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
@@ -1234,7 +1234,7 @@ const QS=new URLSearchParams(location.search);const IN_APP=QS.get('app')==='andr
 const IS_TV=/\bTV\b|AFT|BRAVIA|Chromecast|GoogleTV|SHIELD|MiBOX|MiTV|Android TV/i.test(navigator.userAgent)||(IN_APP&&navigator.maxTouchPoints===0&&innerWidth>=800);
 if(IS_TV)document.documentElement.classList.add('tv');
 if(IS_TV||IN_APP){
-  const vis=e=>{if(e.disabled||e.offsetParent===null&&getComputedStyle(e).position!=='fixed')return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0};
+  const vis=e=>{if(e.disabled||e.offsetParent===null&&getComputedStyle(e).position!=='fixed')return false;const dd=e.closest('details');if(dd&&!dd.open&&!e.closest('summary')&&e.tagName!=='SUMMARY')return false;if(e.checkVisibility&&!e.checkVisibility({contentVisibilityAuto:true}))return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0};
   const focusables=()=>[...document.querySelectorAll('button,summary,input,a[href],[tabindex]:not([tabindex="-1"])')].filter(e=>!e.closest('.hidden')&&vis(e));
   const inBar=e=>!!e.closest('nav.tabbar');
   const barRect=()=>{const t=document.getElementById('tabbar');return t?t.getBoundingClientRect():{top:innerHeight,height:0,bottom:innerHeight}};
@@ -1247,7 +1247,9 @@ if(IS_TV||IN_APP){
       else if(k==='ArrowRight'){if(b.left<a.right-4||Math.abs(dy)>Math.max(a.height,b.height))return;main=dx;side=Math.abs(dy)}else{if(b.right>a.left+4||Math.abs(dy)>Math.max(a.height,b.height))return;main=-dx;side=Math.abs(dy)}
       const sc=main+side*2.2;if(sc<bs){bs=sc;best=e}});return best};
   const focusNoScroll=e=>{try{e.focus({preventScroll:true})}catch(_){e.focus()}};
-  const ensureVisible=e=>{const r=e.getBoundingClientRect(),t=vTop(),bt=vBot();if(r.bottom>bt-8)window.scrollBy({top:r.bottom-bt+40,behavior:'smooth'});else if(r.top<t+8)window.scrollBy({top:r.top-t-40,behavior:'smooth'})};
+  const pageY=()=>window.pageYOffset||document.documentElement.scrollTop||document.body.scrollTop||0;
+  const sc=dy=>{const y=Math.max(0,pageY()+dy);window.scrollTo(0,y);if(Math.abs(pageY()-y)>2){document.documentElement.scrollTop=y;document.body.scrollTop=y}};
+  const ensureVisible=e=>{const r=e.getBoundingClientRect(),t=vTop(),bt=vBot();if(r.height>bt-t-20||r.top<t+8)sc(r.top-t-24);else if(r.bottom>bt-8)sc(r.bottom-bt+24)};
   const activeTab=bar=>bar.find(e=>e.classList.contains('on'))||bar[0];
   document.addEventListener('keydown',ev=>{
     const k=ev.key;if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return;
@@ -1260,7 +1262,7 @@ if(IS_TV||IN_APP){
     if(inBar(cur)){
       if(k==='ArrowLeft'||k==='ArrowRight'){const b=pickDir(cur,bar,k);if(b)focusNoScroll(b);return}
       const toContent=(top&&k==='ArrowDown')||(!top&&k==='ArrowUp');
-      if(toContent){const v=content.filter(e=>inView(e));const f=top?v[0]:v[v.length-1];if(f)focusNoScroll(f);else window.scrollBy({top:(top?1:-1)*innerHeight*.6,behavior:'smooth'})}
+      if(toContent){const v=content.filter(e=>inView(e));const f=top?v[0]:v[v.length-1];if(f)focusNoScroll(f);else sc((top?1:-1)*innerHeight*.6)}
       return;
     }
     if(k==='ArrowLeft'||k==='ArrowRight'){const b=pickDir(cur,content.filter(e=>inView(e)),k);if(b)focusNoScroll(b);return}
@@ -1268,12 +1270,13 @@ if(IS_TV||IN_APP){
     const b=pickDir(cur,content,k);
     if(b){const r=b.getBoundingClientRect(),a=cur.getBoundingClientRect();const gap=down?r.top-a.bottom:a.top-r.bottom;
       if(gap<vh*.55){focusNoScroll(b);ensureVisible(b);return}}
-    const atBottom=window.scrollY+innerHeight>=document.documentElement.scrollHeight-4,atTop=window.scrollY<=2;
+    const atBottom=pageY()+innerHeight>=document.documentElement.scrollHeight-4,atTop=pageY()<=2;
     if(down&&atBottom){if(!top){const t=activeTab(bar);if(t)focusNoScroll(t)}return}
     if(!down&&atTop){if(top){const t=activeTab(bar);if(t)focusNoScroll(t)}return}
-    window.scrollBy({top:(down?1:-1)*vh*.6,behavior:'smooth'});
-    setTimeout(()=>{if(!inView(cur,true)){const v=content.filter(e=>inView(e,true));const f=down?v[0]:v[v.length-1];if(f)focusNoScroll(f)}},380);
+    sc((down?1:-1)*vh*.6);
+    setTimeout(()=>{if(!inView(cur,true)){const v=content.filter(e=>inView(e,true));const f=down?v[0]:v[v.length-1];if(f)focusNoScroll(f)}},60);
   });
+  window.__nav={focusables,pickDir,inView,vTop,vBot,barTop};
   // TV ekran boyutu (Ana sayfadan − / + ile)
   window.applyTvZoom=()=>{if(IS_TV)document.documentElement.style.zoom=String(store.get('tvzoom',.85))};applyTvZoom();
   document.getElementById('tabbar').addEventListener('click',()=>setTimeout(()=>{const v=document.querySelector('#app section:not(.hidden)');const f=v&&[...v.querySelectorAll('button,summary,input')].find(e=>vis(e)&&inView(e));if(f)focusNoScroll(f)},150));
@@ -1281,7 +1284,8 @@ if(IS_TV||IN_APP){
   let lastTxt='';document.addEventListener('focusin',e=>{lastTxt=(e.target.textContent||'').trim()});
   const autoFocus=()=>setTimeout(()=>{const a=document.activeElement;if(!a||a===document.body||a.offsetParent===null){const v=document.querySelector('#app section:not(.hidden)');const all=v?[...v.querySelectorAll('button,summary,input')].filter(vis):[];
     const same=lastTxt&&!/Sıradaki|Sonucu gör/.test(lastTxt)?all.find(e=>(e.textContent||'').trim()===lastTxt):null;const f=same||all[0];if(f)f.focus({preventScroll:!!same})}},80);
-  new MutationObserver(autoFocus).observe(document.getElementById('app'),{childList:true,subtree:true});
+  const tvBlocks=()=>{document.querySelectorAll('#v-konu details.k .in > :not(button):not([tabindex]), #v-konu details.k .in > .ex > :not(.cap):not([tabindex])').forEach(e=>{if(!e.querySelector('button,input')||e.tagName==='TABLE')e.setAttribute('tabindex','0')})};
+  new MutationObserver(()=>{tvBlocks();autoFocus()}).observe(document.getElementById('app'),{childList:true,subtree:true});tvBlocks();
 }
 window.sdBack=()=>{if(view!=='ana'){go('ana');return true}return false};
 go('ana');
