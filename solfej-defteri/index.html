@@ -227,7 +227,7 @@ function staff(items,o){
     const ns=it.rest?[]:(it.chord||[it]);
     const accs=ns.map(accFor);
     const hasAcc=accs.some(a=>a!==null);
-    const w={w:50,h:42,q:34,e:28,s:26}[it.dur||'q']+(hasAcc?12:0)+(it.dot?7:0)+(o.names||it.label?8:0);
+    const w={w:50,h:42,q:34,e:28,s:26}[it.dur||'q']+(hasAcc?12:0)+(it.dot?7:0)+(o.names||it.label?8+Math.max(0,((it.label||'').length-5)*5):0);
     lay.push({it,ns,accs,x:x+(hasAcc?12:0)+10,w});x+=w;
     if(it.bar){lay[lay.length-1].barX=x;x+=8;meas={}}
   });
@@ -341,7 +341,7 @@ function gamNotes(T,type){ // type: maj nat arm mel
 function sansible(T){const t=n(T.t);return step(t,-1,-1)}
 function arpejNotes(T){const s=scaleUp(n(T.t),PAT[T.minor?'arm':'maj']);return [s[0],s[2],s[4],s[7],s[7],s[4],s[2],s[0],sansible(T),s[0]]}
 const TYLABEL=s=>s===1?'Y':s===2?'T':'1½';
-const IV={m2:[1,1,'minör ikili','yarım perde'],M2:[1,2,'majör ikili','1 tam perde'],m3:[2,3,'minör üçlü','1,5 perde'],M3:[2,4,'majör üçlü','2 perde'],T8:[7,12,'tam sekizli (oktav)','6 perde']};
+const IV={m2:[1,1,'minör ikili','yarım perde'],M2:[1,2,'majör ikili','1 tam perde'],m3:[2,3,'minör üçlü','1,5 perde'],M3:[2,4,'majör üçlü','2 perde'],T4:[3,5,'tam dörtlü','2,5 perde'],T8:[7,12,'tam sekizli (oktav)','6 perde']};
 function ivNote(x,iv,down){const [st,se]=IV[iv];return step(x,down?-st:st,down?-se:se)}
 function randBase(lo,hi,accOK){ // diyatonik aralıkta rastgele nota
   for(let k=0;k<50;k++){const d=lo+rnd(hi-lo+1);let a=0;if(accOK&&Math.random()<.3)a=pick([1,-1]);const x={d,a};if(a===1&&[2,6].includes(d%7))continue;if(a===-1&&[0,3].includes(d%7))continue;return x}
@@ -358,6 +358,7 @@ const TOPICS=[
   {id:'gurluk',name:'Gürlük terimleri'},
   {id:'artik',name:'Artikülasyon işaretleri'},
   {id:'tonalite',name:'Tonalite apartmanı ⭐'},
+  {id:'derece',name:'Temel dereceler · Fonksiyonlar'},
   {id:'gam',name:'Gamlar · Minör çeşitleri · Sansible'},
   {id:'arpej',name:'Arpejler'},
   {id:'fa',name:'4. çizgi Fa anahtarı'},
@@ -387,15 +388,22 @@ function mc(topic,prompt,correct,wrongs,explain,extra){
 }
 const GEN={
 aralik(){
-  const r=rnd(5);const ivs=['m2','M2','m3','M3','T8'];
+  const r=rnd(7);const ivs=['m2','M2','m3','M3','T4','T8'];
+  if(r>=5){ // T4 kuralı
+    const down=r===6;const pool=down?['B4','Bb4','C5','D5','E5','F#5','G5','A5','Eb5','B3']:['F4','F#4','C4','D4','E4','G4','A4','Bb4','Eb4','C#4'];
+    const a=n(pick(pool.concat(down?['B4','Bb4']:['F4','F#4'])));const b=ivNote(a,'T4',down);
+    const wr=[-1,0,1].filter(x=>x!==b.a).map(x=>nm({d:b.d,a:x}));wr.push(nm({d:b.d+(down?-1:1),a:0}));
+    const ex=down?'T4↓ kuralı: verilen nota doğal ise doğal, bemol ise bemol, diyez ise diyez kalır. İstisna: Si → Fa♯, Si♭ → Fa.':'T4↑ kuralı: verilen nota doğal ise doğal, bemol ise bemol, diyez ise diyez kalır. İstisna: FA → Si♭ ve FA♯ → Si. Fa ve Fa♯ seslerine dikkat!';
+    return mc('aralik',`${nm(a)} sesinin ${down?'altına':'üzerine'} T4${down?'↓':'↑'} (tam dörtlü, 2,5 perde) hangi ses?`,nm(b),wr,`${nm(a)} → ${nm(b)}. `+ex,{staff:{items:[Object.assign({},a,{dur:'w'})],o:{}},reveal:true,revealItems:[Object.assign({},a,{dur:'w'}),Object.assign({},b,{dur:'w',color:'var(--accent)'})]});
+  }
   if(r<=1){ // portede tanı
-    const iv=pick(['m2','M2','m2','M2','m3','M3','m3','M3','T8']);let a,b;
+    const iv=pick(['m2','M2','m2','M2','m3','M3','m3','M3','T4','T4','T8']);let a,b;
     for(let k=0;k<40;k++){a=randBase(28,34,true);b=ivNote(a,iv,false);if(b)break}
     const harm=iv[1]==='3'&&Math.random()<.5;
     const items=harm?[{chord:[a,b],dur:'w'}]:[Object.assign({},a,{dur:'w'}),Object.assign({},b,{dur:'w'})];
     return mc('aralik','Portedeki aralık hangisi?',iv,ivs,`${nm(a)} → ${nm(b)}: ${iv} = ${IV[iv][2]}, ${IV[iv][3]}.`,{staff:{items,o:{names:false}},play:{items:harm?items:items.map(x=>Object.assign({},x,{dur:'h'})),bpm:70},reveal:true});
   }
-  if(r===2){const iv=pick(['m2','M2','m3','M3']);return mc('aralik',`${iv} (${IV[iv][2]}) kaç perdedir?`,IV[iv][3],['yarım perde','1 tam perde','1,5 perde','2 perde'],`${iv} = ${IV[iv][3]}. Hatırla: m2 yarım, M2 tam, m3 1,5, M3 2 perde.`)}
+  if(r===2){const iv=pick(['m2','M2','m3','M3','T4']);return mc('aralik',`${iv} (${IV[iv][2]}) kaç perdedir?`,IV[iv][3],['yarım perde','1 tam perde','1,5 perde','2 perde','2,5 perde'],`${iv} = ${IV[iv][3]}. Hatırla: m2 yarım, M2 tam, m3 1,5, M3 2, T4 2,5 perde.`)}
   // yaz: verilen sesin üzerine
   const iv=pick(['m2','M2','m3','M3']);let a,b;
   for(let k=0;k<40;k++){a=randBase(28,33,Math.random()<.4);b=ivNote(a,iv,false);if(b&&!(b.a&&Math.random()<.2))break}
@@ -448,6 +456,9 @@ olcu(){
   if(r===2){const q=pick([['2/4','dörtlük'],['3/4','dörtlük'],['4/4','dörtlük'],['3/2','ikilik'],['2/2','ikilik']]);
     return mc('olcu',`${q[0]} ölçüsünde süre birimi (alttaki rakam) hangi nota?`,q[1]==='ikilik'?'İkilik':'Dörtlük',['Dörtlük','İkilik','Sekizlik','Birlik'],`Alttaki rakam süre birimini gösterir: 4 = dörtlük, 2 = ikilik.`)}
   if(r===3)return mc('olcu','2/4 ölçüsünde üstteki "2" neyi gösterir?','Ölçüdeki vuruş (zaman) sayısını',['Ölçüdeki vuruş (zaman) sayısını','Süre birimini','Tempoyu','Oktavı'],'2/4 = 2 zamanlı, ikişerli ölçü: her ölçüde 2 dörtlük vuruş.');
+  if(rnd(2)===0){const q=pick([['2/4','Aşağı – Yukarı','2 zamanlı ikişerli'],['3/4','Aşağı – Sağa – Yukarı','3 zamanlı ikişerli'],['4/4','Aşağı – Sola – Sağa – Yukarı','4 zamanlı ikişerli']]);
+    if(rnd(2)===0)return mc('olcu',`${q[0]} ölçüsünün el (vuruş) hareketi hangisi?`,q[1],['Aşağı – Yukarı','Aşağı – Sağa – Yukarı','Aşağı – Sola – Sağa – Yukarı','Aşağı – Sağa – Sola – Yukarı'],`${q[0]}: ${q[1]}. Konular'daki el hareketi animasyonuyla çalışabilirsin.`);
+    return mc('olcu',`${q[0]} ölçüsü nasıl adlandırılır?`,q[2],['2 zamanlı ikişerli','3 zamanlı ikişerli','4 zamanlı ikişerli','2 zamanlı üçerli'],`${q[0]} = ${q[2]}: süre birimi dörtlük, alt bölünmesi 2 sekizlik.`)}
   return mc('olcu','3/2 ölçüsünde bir ölçü kaç ikilik vuruştur?','3',['2','3','4','6'],'3/2: üstteki 3 vuruş sayısı, alttaki 2 süre birimi (ikilik).');
 },
 gurluk(){
@@ -535,6 +546,15 @@ bilesik(){
   if(r===7)return mc('bilesik','Noktalı sekizlik + on altılık toplam ne kadar eder?','Bir dörtlük (1 vuruş)',['Bir dörtlük (1 vuruş)','Bir ikilik','Bir sekizlik','Noktalı dörtlük'],'3 on altılık + 1 on altılık = 4 on altılık = 1 dörtlük. “Taa-fe” diye okunur, 1-2-3 / 4 sayılır.',{staff:{items:[{...n('B4'),dur:'e',dot:true,beam:'start',stem:'up'},{...n('B4'),dur:'s',beam:'end',stem:'up'}],o:{noClef:true,end:false,width:140}}});
   return mc('bilesik','Noktalı sekizlik – on altılık grubu nasıl okunur/sayılır?','Taa-fe · 1 2 3 / 4',['Taa-fe · 1 2 3 / 4','Ta-fe · 1 / 2 3 4','Ta-ta · 1 2 / 3 4','Taa-a · 1 2 3 4'],'Noktalı sekizlik 3 on altılık sürer (1 2 3), on altılık 1 (4): “taa – fe”.',{staff:{items:[{...n('B4'),dur:'e',dot:true,beam:'start',stem:'up',label:'taa'},{...n('B4'),dur:'s',beam:'end',stem:'up',label:'fe'}],o:{noClef:true,end:false,width:140}}});
 },
+derece(){
+  const FN=[['I','Eksen (E) – Tonik (T)',0],['IV','Alt Çeken (AÇ) – Subdominant (SD)',3],['V','Çeken (Ç) – Dominant (D)',4],['VII','Sansible (yeden ses)',6]];
+  const r=rnd(6);const T=pick(TONS);const s=scaleUp(n(T.t),PAT[T.minor?'arm':'maj']);
+  if(r===0){const f=pick(FN);return mc('derece',`${f[0]}. derecenin adı ne?`,f[1],FN.map(x=>x[1]),'I = Eksen (Tonik), IV = Alt Çeken (Subdominant), V = Çeken (Dominant), VII = Sansible.')}
+  if(r===1){const q=pick([['Tonik','I'],['Subdominant','IV'],['Dominant','V'],['Eksen','I'],['Alt Çeken','IV'],['Çeken','V']]);return mc('derece',`${q[0]} gamın kaçıncı derecesidir?`,q[1]+'. derece',['I. derece','IV. derece','V. derece','VII. derece'],'Eksen/Tonik = I, Alt Çeken/Subdominant = IV, Çeken/Dominant = V.')}
+  if(r===2||r===3){const f=pick(FN);const c=nm(s[f[2]]);return mc('derece',`${T.name} tonunda ${f[1].split(' – ')[0]} (${f[0]}) hangi ses?`,c,s.slice(0,7).map(nm),`${T.name}: E = ${nm(s[0])}, AÇ = ${nm(s[3])}, Ç = ${nm(s[4])}, Sansible = ${nm(s[6])}.`,{revealItems:[0,3,4,6].map((k,j)=>Object.assign({},s[k],{dur:'w',label:nm(s[k])+' · '+['E','AÇ','Ç','S'][j],color:k===f[2]?'var(--accent)':null}))})}
+  if(r===4){const f=pick(FN);return mc('derece',`Portedeki ses ${T.name} tonunda hangi fonksiyon?`,f[1],FN.map(x=>x[1]),`${T.name}: ${nm(s[f[2]])} = ${f[1]}.`,{staff:{items:[Object.assign({},s[f[2]],{dur:'w'})],o:{key:T.key,end:false,width:150}},play:{items:[{...s[0],dur:'q'},{...s[2],dur:'q'},{...s[4],dur:'q'},{rest:true,dur:'q'},Object.assign({},s[f[2]],{dur:'h'})],bpm:90}})}
+  return mc('derece','Kısaltmaların doğru eşleşmesi hangisi?','E = Eksen · AÇ = Alt Çeken · Ç = Çeken',['E = Eksen · AÇ = Alt Çeken · Ç = Çeken','E = Eksen · AÇ = Çeken · Ç = Alt Çeken','E = Etken · AÇ = Açılış · Ç = Çıkış','T = Tonik · SD = Dominant · D = Subdominant'],'E/T = I, AÇ/SD = IV, Ç/D = V.');
+},
 besteci(){
   const c=pick(COMP);const r=rnd(4);
   if(r===0)return mc('besteci',`${c[1]} eserinin bestecisi kim?`,c[0],COMP.map(x=>x[0]),`${c[1]} – ${c[0]} (${c[3]} dönemi).`);
@@ -564,7 +584,7 @@ let view='ana';
 function go(v){stopAll();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-const APP_VER='7 · 09.12.2026';
+const APP_VER='8 · 20.12.2026';
 async function forceUpdate(){
   toast('Güncelleniyor…');
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
@@ -617,6 +637,15 @@ RENDER.konu=function(){
     <p>🔑 Komşuyu bulma: majörden <b>m3 (1,5 perde) aşağı in</b> → minör. Do→La, Sol→Mi, Fa→Re.</p>
     <p class="small muted">Dairelere dokun: o tonalitenin gamı çalar.</p>`,
     testBtn('tonalite'));
+  K('Temel dereceler ve fonksiyonlar','yeni',
+    `<table class="t"><tr><th>Derece</th><th>Türkçe</th><th>Fonksiyon</th></tr>
+    <tr><td><b>I</b></td><td>Eksen (E)</td><td>Tonik (T)</td></tr>
+    <tr><td><b>IV</b></td><td>Alt Çeken (AÇ)</td><td>Subdominant (SD)</td></tr>
+    <tr><td><b>V</b></td><td>Çeken (Ç)</td><td>Dominant (D)</td></tr>
+    <tr><td><b>VII</b></td><td colspan="2">Sansible (yeden ses) – minörde tizleşir</td></tr></table>
+    <p class="small muted">Defterdeki ödev: verilen tonalitenin donanımını, E – AÇ – Ç ve sansible seslerini yaz.</p>`,
+    ...TONS.map(T=>{const s=scaleUp(n(T.t),PAT[T.minor?'arm':'maj']);return ex(T.name,[0,3,4,6].map((k,j)=>Object.assign({},s[k],{dur:'w',label:nm(s[k])+' · '+['E','AÇ','Ç','S'][j]})),{key:T.key,names:false},80)}),
+    testBtn('derece'));
   K('Aralıklar','22.09 · 01.10 · 16.10',
     `<p>İki ses arasındaki uzaklığa <b>aralık</b> denir: 2'li, 3'lü, 4'lü, 5'li, 6'lı… Aralıkta <b>rakamsal hareket yap ve kuralı uygula</b>: önce harf sayısını say (Do→Mi = 3'lü), sonra perdeyi kontrol et.</p>
     <table class="t"><tr><th>Aralık</th><th>Adı</th><th>Perde</th></tr>
@@ -630,6 +659,10 @@ RENDER.konu=function(){
     ex('M2↑ örnekleri',pairs(ws(['C4','D4','F4','G4','Bb4','C5']))),
     ex('m3 ve M3 (alt alta)',[{chord:[n('C4'),n('Eb4')],dur:'w',label:'m3',bar:true},{chord:[n('D4'),n('F4')],dur:'w',label:'m3',bar:true},{chord:[n('C4'),n('E4')],dur:'w',label:'M3',bar:true},{chord:[n('F4'),n('A4')],dur:'w',label:'M3'}],{names:false}),
     ex('T8 – oktav',pairs(ws(['C4','C5','A4','A3','F#4','F#5']))),
+    h('div',{class:'ex',html:`<p><b>T4 – tam dörtlü (2,5 perde)</b></p><p class="uyari">⚠️ T4↑: verilen nota doğal ise doğal, bemol ise bemol, diyez ise diyez kalır — iki ses dışında: <b>FA → Si♭</b> ve <b>FA♯ → Si</b>. FA ve FA♯ seslerine dikkat!</p><p class="small">T4↓ için aynı kural, istisna: Si → Fa♯, Si♭ → Fa. Alt alta yazılırsa <b>armonik yazı</b>, yan yana yazılırsa <b>melodik yazı</b>.</p>`}),
+    ex('T4↑: istisnalar (Fa→Si♭, Fa♯→Si)',[{chord:[n('F4'),n('Bb4')],dur:'w',label:'Fa–Si♭',bar:true},{chord:[n('F#4'),n('B4')],dur:'w',label:'Fa♯–Si'}],{names:false}),
+    ex('T4↑: Re–Sol (armonik ve melodik yazı)',[{chord:[n('D4'),n('G4')],dur:'w',label:'armonik',bar:true},{...n('D4'),dur:'w',label:'melodik'},{...n('G4'),dur:'w',label:''}],{names:false}),
+    ex('T4↓ örnekleri',pairs(ws(['F#5','C#5','B4','F#4','Bb4','F4']))),
     testBtn('aralik'));
   K('Değiştirici işaretler · Anarmonik sesler','22.09 · 28.09 · 05.10',
     `<p><b>Diyez (♯)</b> sesi yarım ses <b>tizleştirir</b>, <b>bemol (♭)</b> yarım ses <b>pesleştirir</b>, <b>natürel (♮)</b> işareti kaldırır, sesi <b>doğal</b> hâline getirir.</p>
@@ -650,7 +683,8 @@ RENDER.konu=function(){
     testBtn('deger'));
   K('Ölçü rakamları','27.09 · 22.11',
     `<p>Üstteki rakam ölçüdeki <b>vuruş (zaman) sayısını</b>, alttaki rakam <b>süre birimini</b> gösterir (4 = dörtlük, 2 = ikilik).</p>
-    <p><b>2/4</b>: 2 zamanlı, ikişerli · <b>3/4</b>: 3 zamanlı · <b>4/4</b> = <b>C</b> · <b>2/2</b> = kesik C (¢), <b>şebare</b> · <b>3/2</b>: 3 ikilik vuruş.</p>`,
+    <p><b>2/4</b>: 2 zamanlı ikişerli (aşağı – yukarı) · <b>3/4</b>: 3 zamanlı ikişerli (aşağı – sağa – yukarı) · <b>4/4</b>: 4 zamanlı ikişerli (aşağı – sola – sağa – yukarı). Süre birimi dörtlük, alt bölünmesi 2 sekizlik. · <b>4/4</b> = <b>C</b> · <b>2/2</b> = kesik C (¢), <b>şebare</b> · <b>3/2</b>: 3 ikilik vuruş.</p>`,
+    conductor(),
     ex('2/4: her ölçüde 2 dörtlük',[{...n('C4'),dur:'q'},{...n('D4'),dur:'q',bar:true},{...n('E4'),dur:'h',bar:true},{...n('E4'),dur:'q'},{...n('D4'),dur:'q',bar:true},{...n('C4'),dur:'h'}],{time:'2/4'}),
     ex('3/4',[{...n('G4'),dur:'q'},{...n('A4'),dur:'e',beam:'start',stem:'up'},{...n('A4'),dur:'e',stem:'up'},{...n('B4'),dur:'q',bar:true},{...n('C5'),dur:'h'},{...n('G4'),dur:'q'}],{time:'3/4'}),
     testBtn('olcu'));
@@ -732,6 +766,26 @@ function apartment(){
   });
   return a;
 }
+function conductor(){
+  const P={2:[[100,135],[100,30]],3:[[100,135],[175,95],[100,30]],4:[[100,135],[25,95],[175,95],[100,30]]};
+  const LB={2:['Aşağı','Yukarı'],3:['Aşağı','Sağa','Yukarı'],4:['Aşağı','Sola','Sağa','Yukarı']};
+  let m=3,bpm=60,timer=null,b=0;
+  const svg=se('svg',{viewBox:'0 0 200 165',width:'100%',style:'max-width:260px;display:block;margin:6px auto'});
+  const g=se('g',{},svg);const dot=se('circle',{r:11,fill:'var(--accent)',cx:100,cy:135,style:'transition:cx .25s ease-out,cy .25s ease-out'},svg);
+  const lab=h('div',{style:'text-align:center;font-weight:700;font-size:18px;min-height:24px'},'');
+  function draw(){g.innerHTML='';const pts=P[m];pts.forEach((p,i)=>{se('circle',{cx:p[0],cy:p[1],r:15,fill:'none',stroke:'var(--border)','stroke-width':2},g);stxt(g,p[0],p[1]+5,String(i+1),14,{'text-anchor':'middle','font-weight':'700',fill:'var(--muted)'})});
+    for(let i=0;i<pts.length;i++){const a=pts[i],c=pts[(i+1)%pts.length];se('line',{x1:a[0],y1:a[1],x2:c[0],y2:c[1],stroke:'var(--border)','stroke-width':1.5,'stroke-dasharray':'4 4'},g)}
+    dot.setAttribute('cx',pts[0][0]);dot.setAttribute('cy',pts[0][1]);lab.textContent=LB[m].join(' – ')}
+  function tick(){const pts=P[m];const p=pts[b%pts.length];dot.setAttribute('cx',p[0]);dot.setAttribute('cy',p[1]);lab.textContent=(b%pts.length+1)+' · '+LB[m][b%pts.length];const c=audio();if(c)click(c.currentTime+0.01,b%pts.length===0);b++}
+  const go=h('button',{class:'btn primary',style:'flex:1'},'▶ Başlat');
+  function stop(){clearInterval(timer);timer=null;go.textContent='▶ Başlat';b=0;draw()}
+  go.onclick=()=>{if(timer){stop();return}go.textContent='■ Dur';b=0;tick();timer=setInterval(tick,60000/bpm)};
+  const chips=h('div',{class:'chips',style:'justify-content:center'});
+  [2,3,4].forEach(k=>{const c=h('button',{class:'chip'+(k===m?' on':'')},k+'/4');c.onclick=()=>{m=k;[...chips.children].forEach(x=>x.classList.toggle('on',x===c));if(timer){clearInterval(timer);timer=null;go.textContent='▶ Başlat'}b=0;draw()};chips.append(c)});
+  const sp=h('span',{class:'small muted'},'♩ = '+bpm);const rg=h('input',{type:'range',min:40,max:120,step:4,value:bpm});rg.oninput=()=>{bpm=+rg.value;sp.textContent='♩ = '+bpm;if(timer){clearInterval(timer);timer=setInterval(tick,60000/bpm)}};
+  draw();
+  return h('div',{class:'ex'},h('div',{class:'cap'},h('span',null,'El (vuruş) hareketi – şef gibi salla')),chips,svg,lab,h('div',{class:'row',style:'margin-top:6px'},go),h('div',{class:'switch'},h('span',null,'Tempo'),sp),rg);
+}
 function rhythmic(notes){return notes.map((x,i)=>Object.assign({},x,i%2===0?{dur:'q',dot:true}:{dur:'e',bar:i<notes.length-1}))}
 
 // ---------- GAMLAR ----------
@@ -791,8 +845,8 @@ RENDER.kulak=function(){
 };
 function earStats(){return store.get('ear',{})}
 function earInterval(root){
-  const SETS={m2M2:['m2','M2'],ikili_uclu:['m2','M2','m3','M3'],hepsi:['m2','M2','m3','M3','T8']};
-  const c1=h('div',{class:'chips'});[['m2M2','m2 · M2'],['ikili_uclu','m2 · M2 · m3 · M3'],['hepsi','+ T8']].forEach(s=>c1.append(h('button',{class:'chip'+(ks.set===s[0]?' on':''),on:{click:()=>{ks.set=s[0];store.set('ks',ks);RENDER.kulak()}}},s[1])));
+  const SETS={m2M2:['m2','M2'],ikili_uclu:['m2','M2','m3','M3'],uclu_dortlu:['m3','M3','T4'],hepsi:['m2','M2','m3','M3','T4','T8']};
+  const c1=h('div',{class:'chips'});[['m2M2','m2 · M2'],['ikili_uclu','m2 · M2 · m3 · M3'],['uclu_dortlu','m3 · M3 · T4'],['hepsi','Hepsi (+T4, T8)']].forEach(s=>c1.append(h('button',{class:'chip'+(ks.set===s[0]?' on':''),on:{click:()=>{ks.set=s[0];store.set('ks',ks);RENDER.kulak()}}},s[1])));
   const c2=h('div',{class:'chips'});[['up','Çıkıcı ↑'],['down','İnici ↓'],['harm','Birlikte'],['mix','Karışık']].forEach(s=>c2.append(h('button',{class:'chip'+(ks.dir===s[0]?' on':''),on:{click:()=>{ks.dir=s[0];store.set('ks',ks);RENDER.kulak()}}},s[1])));
   root.append(c1,c2);
   const card=h('div',{class:'card'});root.append(card);
