@@ -106,6 +106,10 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 @media (prefers-color-scheme:dark){.hoca{background:#3d3510}.uyari{background:#e6c93a;color:#2a2200}}
 .pill{display:inline-block;font-size:12px;padding:3px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
 kbd{font-family:var(--music);font-size:18px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+html.tv{zoom:1.45}
+html.tv :focus{outline:4px solid var(--gold);outline-offset:3px;box-shadow:0 0 0 7px rgba(169,120,47,.25)}
+html.tv nav.tabbar button:focus{background:var(--accent-soft);border-radius:12px}
 </style>
 </head>
 <body>
@@ -718,7 +722,7 @@ let view='ana';
 function go(v){stopAll();if(typeof clearQT==='function')clearQT();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-const APP_VER='9 · 20.12.2026';
+const APP_VER='10 · 20.12.2026';
 async function forceUpdate(){
   toast('Güncelleniyor…');
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
@@ -1199,6 +1203,37 @@ function drawEnd(){
 
 // =============== Başlat ===============
 document.addEventListener('touchstart',function u(){audio();document.removeEventListener('touchstart',u)},{passive:true});
+document.addEventListener('keydown',function u(){audio();document.removeEventListener('keydown',u)});
+// ---- Android uygulaması / TV desteği ----
+const QS=new URLSearchParams(location.search);const IN_APP=QS.get('app')==='android'||location.protocol==='file:';
+const IS_TV=/\bTV\b|AFT|BRAVIA|Chromecast|GoogleTV|SHIELD|MiBOX|MiTV|Android TV/i.test(navigator.userAgent)||(IN_APP&&navigator.maxTouchPoints===0&&innerWidth>=800);
+if(IS_TV)document.documentElement.classList.add('tv');
+if(IS_TV||IN_APP){
+  const vis=e=>{if(e.disabled||e.offsetParent===null&&getComputedStyle(e).position!=='fixed')return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0};
+  const focusables=()=>[...document.querySelectorAll('button,summary,input,a[href],[tabindex]:not([tabindex="-1"])')].filter(e=>!e.closest('.hidden')&&vis(e));
+  document.addEventListener('keydown',ev=>{
+    const k=ev.key;if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return;
+    const cur=document.activeElement;
+    if(cur&&cur.type==='range'&&(k==='ArrowLeft'||k==='ArrowRight'))return;
+    const els=focusables();if(!els.length)return;
+    if(!cur||cur===document.body||!els.includes(cur)){ev.preventDefault();els[0].focus();return}
+    const a=cur.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
+    const inBar=e=>!!e.closest('nav.tabbar');const curBar=inBar(cur);
+    const pickFrom=pool=>{best=null;bs=1e9;pool.forEach(e=>{if(e===cur)return;const b=e.getBoundingClientRect(),bx=b.left+b.width/2,by=b.top+b.height/2,dx=bx-ax,dy=by-ay;
+      let main,side;if(k==='ArrowDown'){if(b.top<a.bottom-4)return;main=dy;side=Math.abs(dx)}else if(k==='ArrowUp'){if(b.bottom>a.top+4)return;main=-dy;side=Math.abs(dx)}
+      else if(k==='ArrowRight'){if(b.left<a.right-4||Math.abs(dy)>Math.max(a.height,b.height))return;main=dx;side=Math.abs(dy)}else{if(b.right>a.left+4||Math.abs(dy)>Math.max(a.height,b.height))return;main=-dx;side=Math.abs(dy)}
+      const sc=main+side*2.2;if(sc<bs){bs=sc;best=e}})};
+    if(curBar&&(k==='ArrowLeft'||k==='ArrowRight'))pickFrom(els.filter(inBar));
+    else{pickFrom(els.filter(e=>!inBar(e)));if(!best&&!curBar&&k==='ArrowDown')pickFrom(els.filter(inBar))}
+    if(best){ev.preventDefault();best.focus({preventScroll:true});best.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}
+  });
+  // her ekran değişiminde ilk düğmeye odaklan
+  let lastTxt='';document.addEventListener('focusin',e=>{lastTxt=(e.target.textContent||'').trim()});
+  const autoFocus=()=>setTimeout(()=>{const a=document.activeElement;if(!a||a===document.body||a.offsetParent===null){const v=document.querySelector('#app section:not(.hidden)');const all=v?[...v.querySelectorAll('button,summary,input')].filter(vis):[];
+    const same=lastTxt&&!/Sıradaki|Sonucu gör/.test(lastTxt)?all.find(e=>(e.textContent||'').trim()===lastTxt):null;const f=same||all[0];if(f)f.focus({preventScroll:!!same})}},80);
+  new MutationObserver(autoFocus).observe(document.getElementById('app'),{childList:true,subtree:true});
+}
+window.sdBack=()=>{if(view!=='ana'){go('ana');return true}return false};
 go('ana');
 window.__SD={HARD,qKey,setLVL:v=>{LVL=v},GEN,TOPICS,makeQ,staff,gamNotes,arpejNotes,TONS,genMelody,nm};
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
