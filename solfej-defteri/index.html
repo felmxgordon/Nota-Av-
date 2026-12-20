@@ -108,7 +108,11 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 kbd{font-family:var(--music);font-size:18px}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 html.tv #app{max-width:900px}
-html.tv body{font-size:17px}
+html.tv body{font-size:16px;padding-bottom:24px;padding-top:58px}
+html.tv nav.tabbar{top:0;bottom:auto;border-top:none;border-bottom:1px solid var(--border);padding:4px 8px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+html.tv nav.tabbar button{flex-direction:row;justify-content:center;gap:6px;font-size:15px;padding:8px 0}
+html.tv nav.tabbar button span.i{font-size:18px}
+html.tv .toast{top:66px}
 html.tv .staffbox{overflow-x:auto}
 html.tv :focus{outline:4px solid var(--gold);outline-offset:3px;box-shadow:0 0 0 7px rgba(169,120,47,.25)}
 html.tv nav.tabbar button:focus{background:var(--accent-soft);border-radius:12px}
@@ -576,7 +580,15 @@ const wn=(x,extra)=>Object.assign({},x,{dur:'w'},extra||{});
 const CAP={birlik:'Birlik',ikilik:'İkilik',dörtlük:'Dörtlük',sekizlik:'Sekizlik','on altılık':'On altılık'};
 const HARD={
 aralik(){
-  const r=rnd(4);const ALL=['m2','M2','m3','M3','T4','T8'];
+  const r=rnd(6);const ALL=['m2','M2','m3','M3','T4','T8'];
+  if(r===4){const iv=pick(ALL);const dir=pick(['up','down','harm']);let a,b=null;
+    for(let k=0;k<60&&!b;k++){a=rb(dir==='down'?30:27,dir==='down'?35:32,.2);b=ivNote(a,iv,dir==='down')}
+    if(!b)return null;const items=dir==='harm'?[{chord:[a,b],dur:'w'}]:[{...a,dur:'h'},{...b,dur:'h'}];
+    return mc('aralik',`🎧 Dinle: hangi aralık? (${dir==='down'?'inici':dir==='harm'?'birlikte':'çıkıcı'})`,iv,ALL,`${nm(a)} → ${nm(b)}: ${iv} = ${IV[iv][2]}, ${IV[iv][3]}.`,{play:{items,bpm:66},autoplay:true,revealItems:dir==='harm'?[{chord:[a,b],dur:'w'}]:[wn(a),wn(b)]})}
+  if(r===5){const iv=pick(['m2','M2','m3','M3']);const iv2=(iv[0]==='m'?'M':'m')+iv[1];let a,b=null,b2=null;
+    for(let k=0;k<60&&!(b&&b2);k++){a=rb(28,34,.35);b=ivNote(a,iv,false);b2=ivNote(a,iv2,false)}
+    if(!b||!b2)return null;const wr=[-1,0,1].map(x=>nm({d:b.d,a:x}));wr.push(nm({d:b.d+1,a:0}),nm({d:b.d-1,a:0}));
+    return mc('aralik',`${nm(a)}–${nm(b)} bir ${iv} aralığıdır. ${iv2} yapmak için üstteki ses ne olmalı?`,nm(b2),wr,`${iv2} = ${IV[iv2][3]}: ${nm(a)} → ${nm(b2)}. Harf aynı kalır, yalnız değiştirici işaret değişir.`,{staff:{items:[wn(a),wn(b)],o:{}},revealItems:[wn(a),wn(b2,{color:'var(--accent)'})]})}
   if(r===0){const iv=pick(ALL);const dir=pick(['up','down','harm']);let a,b=null;
     for(let k=0;k<60&&!b;k++){a=rb(dir==='down'?30:26,dir==='down'?38:33,.55);b=ivNote(a,iv,dir==='down');if(b&&(b.d<24||b.d>40))b=null}
     if(!b)return null;const items=dir==='harm'?[{chord:[a,b],dur:'w'}]:[wn(a),wn(b)];
@@ -658,7 +670,14 @@ derece(){
   return mc('derece',`Portedeki ses ${T.name} tonunda hangi temel derece?`,ans,['Eksen (E)','Alt Çeken (AÇ)','Çeken (Ç)','Sansible','Hiçbiri (temel derece değil)'],`${nm(s[k])} = ${T.name} gamının ${k+1}. derecesi → ${ans}.`,{staff:{items:[wn(s[k])],o:{key:T.key,end:false,width:150}}});
 },
 gam(){
-  const r=rnd(3);
+  const r=rnd(5);
+  if(r===3){const TY=[['maj','Majör'],['nat','Doğal minör'],['arm','Armonik minör'],['mel','Melodik minör']];const t=pick(TY);const x=n(pick(['C4','D4','E4','F4','G4','A3']));
+    const up=scaleUp(x,PAT[t[0]]),down=scaleUp(x,PAT[t[0]==='mel'?'nat':t[0]]).reverse().slice(1);const all=up.concat(down);
+    return mc('gam','🎧 Dinle: çıkıcı-inici çalınan gam hangi türde?',t[1],TY.map(y=>y[1]),{maj:'Majör: parlak, T T Y T T T Y.',nat:'Doğal minör: 7. ses doğal, sansible yok.',arm:'Armonik minör: 6–7 arası 1,5 perde, inerken de tiz 7.',mel:'Melodik minör: çıkarken 6. ve 7. tiz, inerken doğal — iniş ile çıkış farklı!'}[t[0]],{play:{items:all.map(y=>({...y,dur:'q'})),bpm:116},autoplay:true,revealItems:all.map(y=>({...y,dur:'q'}))})}
+  if(r===4){const opts=[];TONS.forEach(T=>{if(T.minor)['nat','arm','mel'].forEach(t=>opts.push([T,t]));else opts.push([T,'maj'])});const [T,t]=pick(opts);
+    const up=gamNotes(T,t).up;const i=1+rnd(6);const x=up[i];const lab=T.name+({maj:'',nat:' doğal',arm:' armonik',mel:' melodik'}[t]);
+    const items=up.map((y,j)=>j===i?{d:34,a:keySig(T.key)[6]||0,dur:'w',color:'var(--border)',label:'?'}:wn(y));const wr=[-1,0,1].filter(a=>a!==(x.a||0)).map(a=>nm({d:x.d,a}));wr.push(nm(up[i-1]),nm(up[i+1]));
+    return mc('gam',`${lab} çıkıcı gamda ? yerine hangi ses gelir?`,nm(x),wr,`${lab}: ${up.map(nm).join(' ')}.`,{staff:{items,o:{key:T.key}},revealItems:up.map((y,j)=>wn(y,j===i?{color:'var(--accent)'}:{}))})}
   if(r===0){const opts=[];TONS.forEach(T=>{if(T.minor)['nat','arm','mel'].forEach(t=>opts.push([T,t]));else opts.push([T,'maj'])});const [T,t]=pick(opts);
     const up=gamNotes(T,t).up;const i=1+rnd(6);const ok=up[i];let a=(ok.a||0)+pick([1,-1]);if(a<-1||a>1)a=(ok.a||0)-Math.sign(a);const bad={d:ok.d,a};
     const show=up.map((x,j)=>j===i?bad:x);const lab=T.name+({maj:'',nat:' doğal',arm:' armonik',mel:' melodik'}[t]);
@@ -700,7 +719,7 @@ besteci(){
 function qKey(q){return q.prompt+'|'+(q.type==='order'?q.answerOrder.join(','):q.options[q.answer])+'|'+(q.staff?JSON.stringify(q.staff.items.map(x=>[x.d,x.a,x.dur,x.color?1:0,(x.chord||[]).map(c=>[c.d,c.a])])):'')}
 function makeQ(topic,avoid){
   let last=null;
-  for(let k=0;k<25;k++){try{const useH=LVL==='zor'&&HARD[topic]&&Math.random()<.6;const q=(useH?HARD:GEN)[topic]();
+  for(let k=0;k<25;k++){try{const useH=LVL==='zor'&&HARD[topic]&&Math.random()<.8;const q=(useH?HARD:GEN)[topic]();
     if(!q||!(q.type==='order'||q.answer>=0))continue;q.key=qKey(q);last=q;if(!avoid||!avoid.has(q.key))return q}catch(e){console.error(e)}}
   return last;
 }
@@ -724,7 +743,7 @@ let view='ana';
 function go(v){stopAll();if(typeof clearQT==='function')clearQT();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-const APP_VER='11 · 20.12.2026';
+const APP_VER='12 · 20.12.2026';
 async function forceUpdate(){
   toast('Güncelleniyor…');
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
@@ -739,19 +758,21 @@ RENDER.ana=function(){
   v.append(h('h1',null,'Solfej Defteri'),h('div',{class:'muted small'},'Konservatuvar solfej defterindeki tüm çalışmalar: konu tekrarı, gam-arpej, kulak ve test.'));
   const st=store.get('stats',{});const total=Object.values(st).reduce((a,t)=>a+t.n,0);
   v.append(h('div',{class:'hero'},h('div',{class:'row',style:'justify-content:space-between'},h('div',null,h('b',null,String(streak())),h('div',{class:'small'},'gün üst üste çalışma')),h('div',{style:'text-align:right'},h('b',null,String(total)),h('div',{class:'small'},'cevaplanan soru')))));
-  v.append(h('button',{class:'btn primary big',on:{click:()=>{go('test');startQuiz(TOPICS.map(t=>t.id),20)}}},'✏️ Karışık tekrar · 20 soru'));
+  v.append(h('button',{class:'btn primary big',on:{click:()=>{go('test');startQuiz(TOPICS.map(t=>t.id),30)}}},'✏️ Karışık tekrar · 30 soru'));
   v.append(h('div',{class:'card hoca'},h('div',{style:'font-weight:700'},'⭐ Tonalite apartmanı'),h('div',{class:'small muted',style:'margin:4px 0 8px'},'Do M – La m · Sol M – Mi m (Fa♯) · Fa M – Re m (Si♭). Bu sıralamaya dikkat, arada karıştırabilirsin!'),
-    h('div',{class:'grid2'},h('button',{class:'btn',on:{click:()=>{go('konu');const d=[...document.querySelectorAll('#v-konu details')].find(x=>x.textContent.includes('Tonalite apartmanı'));if(d){d.open=true;d.scrollIntoView({behavior:'smooth'})}}}},'🏢 Apartmanı gör'),h('button',{class:'btn primary',on:{click:()=>{go('test');startQuiz(['tonalite'],15)}}},'15 soru'))));
+    h('div',{class:'grid2'},h('button',{class:'btn',on:{click:()=>{go('konu');const d=[...document.querySelectorAll('#v-konu details')].find(x=>x.textContent.includes('Tonalite apartmanı'));if(d){d.open=true;d.scrollIntoView({behavior:'smooth'})}}}},'🏢 Apartmanı gör'),h('button',{class:'btn primary',on:{click:()=>{go('test');startQuiz(['tonalite'],20)}}},'20 soru'))));
   v.append(h('button',{class:'btn big',disabled:wr.length?null:true,on:{click:()=>{go('test');startWrong()}}},`🔁 Yanlışlarım (${wr.length})`));
   v.append(h('div',{class:'grid2'},
     h('button',{class:'btn big',on:{click:()=>{kulakMode='aralik';go('kulak')}}},'👂 Aralık kulağı'),
     h('button',{class:'btn big',on:{click:()=>{kulakMode='dikte';go('kulak')}}},'🎼 Dikte'),
     h('button',{class:'btn big',on:{click:()=>go('gam')}},'🎹 Gam & arpej'),
     h('button',{class:'btn big',on:{click:()=>go('konu')}},'📖 Konu özetleri')));
-  const card=h('div',{class:'card'},h('h3',{style:'margin-top:0'},'Konulara göre durum'),h('div',{class:'muted small'},'Son 20 cevaptaki başarı. Bir konuya dokun → o konudan 15 soru.'));
-  TOPICS.forEach(t=>{const p=pct(t.id);card.append(h('div',{class:'topicrow',style:'cursor:pointer',on:{click:()=>{go('test');startQuiz([t.id],15)}}},h('div',{class:'nm'},t.name),h('div',{class:'bar'},h('i',{style:`width:${p||0}%;${p!=null&&p<60?'background:var(--bad)':''}`})),h('div',{class:'pc'},p==null?'–':p+'%')))});
+  const card=h('div',{class:'card'},h('h3',{style:'margin-top:0'},'Konulara göre durum'),h('div',{class:'muted small'},'Son 20 cevaptaki başarı. Bir konuya dokun → o konudan 20 soru.'));
+  TOPICS.forEach(t=>{const p=pct(t.id);card.append(h('div',{class:'topicrow',style:'cursor:pointer',on:{click:()=>{go('test');startQuiz([t.id],20)}}},h('div',{class:'nm'},t.name),h('div',{class:'bar'},h('i',{style:`width:${p||0}%;${p!=null&&p<60?'background:var(--bad)':''}`})),h('div',{class:'pc'},p==null?'–':p+'%')))});
   v.append(card);
   v.append(h('p',{class:'muted small',style:'text-align:center'},'Kulaklıkla daha iyi duyulur. İlk açılıştan sonra internetsiz çalışır.'));
+  if(typeof IS_TV!=='undefined'&&IS_TV){const z=()=>Math.round(store.get('tvzoom',.85)*100)+'%';const lab=h('b',null,z());const ch=d=>()=>{const nz=Math.min(1.4,Math.max(.6,Math.round((store.get('tvzoom',.85)+d)*100)/100));store.set('tvzoom',nz);applyTvZoom();lab.textContent=z()};
+    v.append(h('div',{class:'card row',style:'justify-content:center;gap:12px'},h('span',null,'📺 Ekran boyutu'),h('button',{class:'btn',on:{click:ch(-.05)}},'− Küçült'),lab,h('button',{class:'btn',on:{click:ch(.05)}},'+ Büyüt')))}
   v.append(h('div',{style:'text-align:center;margin:6px 0 10px'},h('span',{class:'pill'},'Sürüm '+APP_VER),' ',h('button',{class:'chip',on:{click:forceUpdate}},'🔄 Güncellemeyi al')));
 };
 
@@ -764,7 +785,7 @@ function ex(cap,items,o,bpm){
 }
 const ws=arr=>arr.map(s=>typeof s==='string'?W_(s):s);
 const pairs=arr=>arr.map((x,i)=>Object.assign({},x,{bar:i%2===1&&i<arr.length-1}));
-function testBtn(topic){return h('button',{class:'btn primary',style:'margin-top:10px;width:100%',on:{click:()=>{go('test');startQuiz([topic],15)}}},'Bu konudan 15 soru çöz')}
+function testBtn(topic){return h('button',{class:'btn primary',style:'margin-top:10px;width:100%',on:{click:()=>{go('test');startQuiz([topic],20)}}},'Bu konudan 20 soru çöz')}
 RENDER.konu=function(){
   const v=$('v-konu');if(v.dataset.done)return;v.dataset.done=1;
   v.append(h('h1',null,'Konular'),h('div',{class:'muted small'},'Defterdeki sırayla, tarihleriyle. Örneklere dokunup dinleyebilirsin.'));
@@ -1131,11 +1152,11 @@ function drawSetup(){
   const lv=h('div',{class:'card'},h('b',null,'Zorluk'));const lc=h('div',{class:'chips'});
   [['normal','Normal'],['zor','Zor 🔥 hoca modu']].forEach(([k,l])=>lc.append(h('button',{class:'chip'+(LVL===k?' on':''),on:{click:()=>{LVL=k;store.set('lvl',k);drawSetup()}}},l)));
   const ti=h('input',{type:'checkbox'});ti.checked=TIMED;ti.onchange=()=>{TIMED=ti.checked;store.set('timed',TIMED)};
-  lv.append(lc,h('div',{class:'small muted'},LVL==='zor'?'Zor modda: daha çok şık (6), ters ve zincirleme sorular, hata bulma, ölçü tamamlama, geniş ses aralığı. Zayıf olduğun konulardan daha sık soru gelir.':'Normal modda 4 şıklı temel sorular.'));
-  if(LVL==='zor')lv.append(h('label',{class:'switch'},h('span',null,'⏱ Süreli (soru başına 30 sn)'),ti));
+  lv.append(lc,h('div',{class:'small muted'},LVL==='zor'?'Zor modda: 6 şık, dinleyerek cevaplama (🎧), ters ve zincirleme sorular, hata bulma, ölçü tamamlama, geniş ses aralığı. Zayıf olduğun konulardan daha sık soru gelir.':'Normal modda 4 şıklı temel sorular.'));
+  if(LVL==='zor')lv.append(h('label',{class:'switch'},h('span',null,'⏱ Süreli (soru başına 20 sn)'),ti));
   v.append(lv);
   const go_=c=>()=>selTopics.length?startQuiz(selTopics,c):toast('En az bir konu seç');
-  v.append(h('div',{class:'grid2',style:'grid-template-columns:1fr 1fr 1fr'},h('button',{class:'btn primary big',on:{click:go_(20)}},'20 soru'),h('button',{class:'btn big',on:{click:go_(30)}},'30 soru'),h('button',{class:'btn big',on:{click:go_(50)}},'50 · sınav')));
+  v.append(h('div',{class:'grid2',style:'grid-template-columns:1fr 1fr 1fr'},h('button',{class:'btn primary big',on:{click:go_(30)}},'30 soru'),h('button',{class:'btn big',on:{click:go_(50)}},'50 soru'),h('button',{class:'btn big',on:{click:go_(80)}},'80 · sınav')));
   v.append(h('button',{class:'btn big',disabled:wr.length?null:true,on:{click:startWrong}},`🔁 Yanlışlarımı tekrar et (${wr.length})`));
 }
 function startQuiz(topics,count){
@@ -1151,7 +1172,7 @@ function startQuiz(topics,count){
   quiz={qs,i:0,score:0,wrongs:[],done:false,review:false,timed:TIMED&&LVL==='zor',t0:Date.now()};drawQ();
 }
 function startWrong(){const wr=store.get('wrong',[]);if(!wr.length){toast('Yanlış yok 🎉');return}
-  const qs=shuffle(wr).slice(0,25).map(w=>{const q=JSON.parse(JSON.stringify(w.q));if(q.type!=='order'){const c=q.options[q.answer];q.options=shuffle(q.options);q.answer=q.options.indexOf(c)}else q.items=shuffle(q.items);return q});
+  const qs=shuffle(wr).slice(0,30).map(w=>{const q=JSON.parse(JSON.stringify(w.q));if(q.type!=='order'){const c=q.options[q.answer];q.options=shuffle(q.options);q.answer=q.options.indexOf(c)}else q.items=shuffle(q.items);return q});
   quiz={qs,i:0,score:0,wrongs:[],done:false,review:true,timed:TIMED&&LVL==='zor'};drawQ()}
 let qTimer=null;function clearQT(){if(qTimer){clearInterval(qTimer);qTimer=null}}
 function drawQ(){
@@ -1173,6 +1194,7 @@ function drawQ(){
     if(q.revealItems){card.append(staffBox(q.revealItems,{names:true}))}
     else if(q.reveal&&q.staff){card.append(staffBox(q.staff.items,Object.assign({},q.staff.o,{names:true})))}
     const nx=h('button',{class:'btn primary big'},quiz.i+1<quiz.qs.length?'Sıradaki →':'Sonucu gör');nx.onclick=()=>{stopAll();quiz.i++;drawQ()};card.append(nx);
+    try{nx.focus({preventScroll:true})}catch(_){nx.focus()}
     nx.scrollIntoView({behavior:'smooth',block:'nearest'});
   };
   if(q.type==='order'){
@@ -1189,7 +1211,8 @@ function drawQ(){
     if(q.options.some(o=>o.length>24))opts.style.gridTemplateColumns='1fr';
     card.append(opts);
   }
-  if(quiz.timed){const lim=(q.type==='order'?45:30)*1000,t0=Date.now();const tb=h('div',{class:'bar',style:'margin:10px 0 0;height:6px'},h('i',{style:'width:100%;background:var(--gold);transition:width .25s linear'}));card.insertBefore(tb,card.children[1]);
+  if(q.autoplay&&q.play)setTimeout(()=>{if(quiz&&quiz.qs[quiz.i]===q)playItems(q.play.items,{bpm:q.play.bpm})},400);
+  if(quiz.timed){const lim=(q.type==='order'?30:20)*1000,t0=Date.now();const tb=h('div',{class:'bar',style:'margin:10px 0 0;height:6px'},h('i',{style:'width:100%;background:var(--gold);transition:width .25s linear'}));card.insertBefore(tb,card.children[1]);
     qTimer=setInterval(()=>{const left=Math.max(0,lim-(Date.now()-t0));tb.firstChild.style.width=(100*left/lim)+'%';if(left<8000)tb.firstChild.style.background='var(--bad)';
       if(left<=0){clearQT();if(!answered){const ob=card.querySelectorAll('.opts .opt');if(q.type!=='order'&&ob[q.answer])ob[q.answer].classList.add('ok');after(false,'⏱ Süre doldu! '+(q.type==='order'?'Doğru sıra: '+q.answerOrder.join(' → ')+'. ':''))}}},250)}
 }
@@ -1214,40 +1237,45 @@ if(IS_TV||IN_APP){
   const vis=e=>{if(e.disabled||e.offsetParent===null&&getComputedStyle(e).position!=='fixed')return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0};
   const focusables=()=>[...document.querySelectorAll('button,summary,input,a[href],[tabindex]:not([tabindex="-1"])')].filter(e=>!e.closest('.hidden')&&vis(e));
   const inBar=e=>!!e.closest('nav.tabbar');
-  const barH=()=>{const t=document.getElementById('tabbar');return t?t.getBoundingClientRect().height:0};
-  const inView=(e,full)=>{const r=e.getBoundingClientRect(),bot=innerHeight-barH();return full?(r.top>=0&&r.bottom<=bot):(r.bottom>8&&r.top<bot-8)};
+  const barRect=()=>{const t=document.getElementById('tabbar');return t?t.getBoundingClientRect():{top:innerHeight,height:0,bottom:innerHeight}};
+  const barTop=()=>barRect().top<innerHeight/2;
+  const vTop=()=>barTop()?barRect().bottom:0, vBot=()=>barTop()?innerHeight:innerHeight-barRect().height;
+  const inView=(e,full)=>{const r=e.getBoundingClientRect(),t=vTop(),bt=vBot();return full?(r.top>=t-1&&r.bottom<=bt+1):(r.bottom>t+8&&r.top<bt-8)};
   const pickDir=(cur,pool,k)=>{const a=cur.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
     pool.forEach(e=>{if(e===cur)return;const b=e.getBoundingClientRect(),bx=b.left+b.width/2,by=b.top+b.height/2,dx=bx-ax,dy=by-ay;let main,side;
       if(k==='ArrowDown'){if(b.top<a.bottom-4)return;main=dy;side=Math.abs(dx)}else if(k==='ArrowUp'){if(b.bottom>a.top+4)return;main=-dy;side=Math.abs(dx)}
       else if(k==='ArrowRight'){if(b.left<a.right-4||Math.abs(dy)>Math.max(a.height,b.height))return;main=dx;side=Math.abs(dy)}else{if(b.right>a.left+4||Math.abs(dy)>Math.max(a.height,b.height))return;main=-dx;side=Math.abs(dy)}
       const sc=main+side*2.2;if(sc<bs){bs=sc;best=e}});return best};
   const focusNoScroll=e=>{try{e.focus({preventScroll:true})}catch(_){e.focus()}};
+  const ensureVisible=e=>{const r=e.getBoundingClientRect(),t=vTop(),bt=vBot();if(r.bottom>bt-8)window.scrollBy({top:r.bottom-bt+40,behavior:'smooth'});else if(r.top<t+8)window.scrollBy({top:r.top-t-40,behavior:'smooth'})};
+  const activeTab=bar=>bar.find(e=>e.classList.contains('on'))||bar[0];
   document.addEventListener('keydown',ev=>{
     const k=ev.key;if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return;
     const cur=document.activeElement;
     if(cur&&cur.type==='range'&&(k==='ArrowLeft'||k==='ArrowRight'))return;
     ev.preventDefault();
     const els=focusables();if(!els.length)return;
-    const content=els.filter(e=>!inBar(e)),bar=els.filter(inBar);
+    const content=els.filter(e=>!inBar(e)),bar=els.filter(inBar),top=barTop();
     if(!cur||cur===document.body||!els.includes(cur)){const f=content.find(e=>inView(e))||els[0];focusNoScroll(f);return}
     if(inBar(cur)){
-      if(k==='ArrowLeft'||k==='ArrowRight'){const b=pickDir(cur,bar,k);if(b)focusNoScroll(b)}
-      else if(k==='ArrowUp'){const vis_=content.filter(e=>inView(e));const f=vis_[vis_.length-1];if(f)focusNoScroll(f);else window.scrollBy({top:-innerHeight*.6,behavior:'smooth'})}
-      else{const f=content.find(e=>inView(e));if(f)focusNoScroll(f)}
+      if(k==='ArrowLeft'||k==='ArrowRight'){const b=pickDir(cur,bar,k);if(b)focusNoScroll(b);return}
+      const toContent=(top&&k==='ArrowDown')||(!top&&k==='ArrowUp');
+      if(toContent){const v=content.filter(e=>inView(e));const f=top?v[0]:v[v.length-1];if(f)focusNoScroll(f);else window.scrollBy({top:(top?1:-1)*innerHeight*.6,behavior:'smooth'})}
       return;
     }
     if(k==='ArrowLeft'||k==='ArrowRight'){const b=pickDir(cur,content.filter(e=>inView(e)),k);if(b)focusNoScroll(b);return}
-    // yukarı / aşağı: yakında düğme varsa ona geç, yoksa sayfayı kaydır
-    const down=k==='ArrowDown',vh=innerHeight-barH();
+    const down=k==='ArrowDown',vh=vBot()-vTop();
     const b=pickDir(cur,content,k);
     if(b){const r=b.getBoundingClientRect(),a=cur.getBoundingClientRect();const gap=down?r.top-a.bottom:a.top-r.bottom;
-      if(gap<vh*.55){focusNoScroll(b);const rr=b.getBoundingClientRect();if(rr.bottom>vh-10||rr.top<10)window.scrollBy({top:down?rr.bottom-vh+40:rr.top-40,behavior:'smooth'});return}}
+      if(gap<vh*.55){focusNoScroll(b);ensureVisible(b);return}}
     const atBottom=window.scrollY+innerHeight>=document.documentElement.scrollHeight-4,atTop=window.scrollY<=2;
-    if(down&&atBottom){const t=bar.find(e=>e.classList.contains('on'))||bar[0];if(t)focusNoScroll(t);return}
-    if(!down&&atTop)return;
+    if(down&&atBottom){if(!top){const t=activeTab(bar);if(t)focusNoScroll(t)}return}
+    if(!down&&atTop){if(top){const t=activeTab(bar);if(t)focusNoScroll(t)}return}
     window.scrollBy({top:(down?1:-1)*vh*.6,behavior:'smooth'});
     setTimeout(()=>{if(!inView(cur,true)){const v=content.filter(e=>inView(e,true));const f=down?v[0]:v[v.length-1];if(f)focusNoScroll(f)}},380);
   });
+  // TV ekran boyutu (Ana sayfadan − / + ile)
+  window.applyTvZoom=()=>{if(IS_TV)document.documentElement.style.zoom=String(store.get('tvzoom',.85))};applyTvZoom();
   document.getElementById('tabbar').addEventListener('click',()=>setTimeout(()=>{const v=document.querySelector('#app section:not(.hidden)');const f=v&&[...v.querySelectorAll('button,summary,input')].find(e=>vis(e)&&inView(e));if(f)focusNoScroll(f)},150));
   // her ekran değişiminde ilk düğmeye odaklan
   let lastTxt='';document.addEventListener('focusin',e=>{lastTxt=(e.target.textContent||'').trim()});
