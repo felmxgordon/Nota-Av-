@@ -743,7 +743,7 @@ let view='ana';
 function go(v){stopAll();if(typeof clearQT==='function')clearQT();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-const APP_VER='13 · 20.12.2026';
+const APP_VER='14 · 20.12.2026';
 async function forceUpdate(){
   toast('Güncelleniyor…');
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
@@ -1251,6 +1251,7 @@ if(IS_TV||IN_APP){
   const sc=dy=>{const y=Math.max(0,pageY()+dy);window.scrollTo(0,y);if(Math.abs(pageY()-y)>2){document.documentElement.scrollTop=y;document.body.scrollTop=y}};
   const ensureVisible=e=>{const r=e.getBoundingClientRect(),t=vTop(),bt=vBot();if(r.height>bt-t-20||r.top<t+8)sc(r.top-t-24);else if(r.bottom>bt-8)sc(r.bottom-bt+24)};
   const activeTab=bar=>bar.find(e=>e.classList.contains('on'))||bar[0];
+  let lastContent=null;document.addEventListener('focusin',e=>{if(!inBar(e.target))lastContent=e.target});
   document.addEventListener('keydown',ev=>{
     const k=ev.key;if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))return;
     const cur=document.activeElement;
@@ -1262,10 +1263,14 @@ if(IS_TV||IN_APP){
     if(inBar(cur)){
       if(k==='ArrowLeft'||k==='ArrowRight'){const b=pickDir(cur,bar,k);if(b)focusNoScroll(b);return}
       const toContent=(top&&k==='ArrowDown')||(!top&&k==='ArrowUp');
-      if(toContent){const v=content.filter(e=>inView(e));const f=top?v[0]:v[v.length-1];if(f)focusNoScroll(f);else sc((top?1:-1)*innerHeight*.6)}
+      if(toContent){if(lastContent&&document.contains(lastContent)&&content.includes(lastContent)&&inView(lastContent)){focusNoScroll(lastContent);return}
+        const v=content.filter(e=>inView(e));const f=top?v[0]:v[v.length-1];if(f)focusNoScroll(f);else sc((top?1:-1)*innerHeight*.6)}
       return;
     }
-    if(k==='ArrowLeft'||k==='ArrowRight'){const b=pickDir(cur,content.filter(e=>inView(e)),k);if(b)focusNoScroll(b);return}
+    if(k==='ArrowLeft'||k==='ArrowRight'){const b=pickDir(cur,content.filter(e=>inView(e)),k);
+      // sol ok basılı tutulursa ya da solda gidilecek yer yoksa → üstteki sekmeler
+      if(k==='ArrowLeft'&&(ev.repeat||!b)){const t=activeTab(bar);if(t){focusNoScroll(t);return}}
+      if(b)focusNoScroll(b);return}
     const down=k==='ArrowDown',vh=vBot()-vTop();
     const b=pickDir(cur,content,k);
     if(b){const r=b.getBoundingClientRect(),a=cur.getBoundingClientRect();const gap=down?r.top-a.bottom:a.top-r.bottom;
