@@ -226,16 +226,17 @@ function stxt(parent,x,y,t,size,extra){const e=se('text',Object.assign({x,y,'fon
 // items: [{d,a,dur,dot,rest,chord:[{d,a}],mark,label,bar,beam}] ; o: {clef,key,time,names,between,end,noClef,width,showAcc}
 function staff(items,o){
   o=Object.assign({clef:'treble',key:0,time:null,names:false,end:true},o||{});
-  const C=CLEF[o.clef],base=C.base,ks=keySig(o.key);
+  const C=CLEF[o.clef],base=C.base,ks=o.keyMap||keySig(o.key);
+  const kEnt=o.keyMap?[...SHARP_ORDER.filter(l=>o.keyMap[l]===1).map(l=>[l,1]),...FLAT_ORDER.filter(l=>o.keyMap[l]===-1).map(l=>[l,-1])]:(o.key>0?SHARP_ORDER.slice(0,o.key).map(l=>[l,1]):o.key<0?FLAT_ORDER.slice(0,-o.key).map(l=>[l,-1]):[]);
   const yOf=d=>BOT-(d-base)*HALF;
   // görünecek değiştirici işaretleri hesapla
   let meas={};
   const accFor=x=>{const l=((x.d%7)+7)%7,cur=(x.d in meas)?meas[x.d]:(ks[l]||0),a=x.a||0;meas[x.d]=a;return a===cur?null:a};
   const lay=[];let x=o.noClef?14:50;
-  const nk=Math.abs(o.key);x+=nk*11;if(o.time)x+=28;x+=o.noClef?8:(o.time||nk?10:18);
+  const nk=kEnt.length;x+=nk*11;if(o.time)x+=28;x+=o.noClef?8:(o.time||nk?10:18);
   items.forEach(it=>{
     const ns=it.rest?[]:(it.chord||[it]);
-    const accs=ns.map(accFor);
+    const accs=ns.map(x=>x.wacc!==undefined?x.wacc:accFor(x));
     const hasAcc=accs.some(a=>a!==null);
     const w={w:50,h:42,q:34,e:28,s:26}[it.dur||'q']+(hasAcc?12:0)+(it.dot?7:0)+(o.names||it.label?8+Math.max(0,((it.label||'').length-5)*5):0);
     lay.push({it,ns,accs,x:x+(hasAcc?12:0)+10,w});x+=w;
@@ -246,8 +247,7 @@ function staff(items,o){
   for(let i=0;i<5;i++)se('line',{x1:4,x2:W-4,y1:BOT-i*12,y2:BOT-i*12,stroke:'currentColor','stroke-width':1.2},svg);
   if(!o.noClef)stxt(svg,8,C.gy,C.glyph,C.gs,{'font-family':MUSIC});
   let kx=o.noClef?14:48;
-  const order=o.key>0?SHARP_ORDER.slice(0,o.key):o.key<0?FLAT_ORDER.slice(0,-o.key):[];
-  order.forEach(l=>{const d=(o.key>0?SHARP_POS:FLAT_POS)[o.clef][l];stxt(svg,kx,yOf(d)+(o.key>0?6:4),o.key>0?'♯':'♭',21,{'font-family':SERIF});kx+=11});
+  kEnt.forEach(([l,sg])=>{const d=(sg>0?SHARP_POS:FLAT_POS)[o.clef][l];stxt(svg,kx,yOf(d)+(sg>0?6:4),sg>0?'♯':'♭',21,{'font-family':SERIF});kx+=11});
   if(o.time){
     const tx=kx+4;
     if(o.time==='C'||o.time==='¢'){stxt(svg,tx,BOT-12,o.time==='C'?'\u{1D134}':'\u{1D135}',40,{'font-family':MUSIC})}
@@ -329,6 +329,7 @@ function drawRest(g,X,dur,yOf,base,dot){
   if(dot)se('circle',{cx:X+12,cy:line(5),r:2.3,fill:'currentColor'},g);
 }
 function staffBox(items,o){const b=h('div',{class:'staffbox'});const s=staff(items,o);b.appendChild(s);b.svg=s;return b}
+function fitBox(items,o){const b=staffBox(items,o);const w=b.svg.getAttribute('width');b.svg.style.width='100%';b.svg.style.maxWidth=w+'px';b.svg.style.height='auto';return b}
 const W_=(s,dur)=>Object.assign(n(s),{dur:dur||'w'});
 
 // =============== Müzik verisi: tonaliteler, gamlar, aralıklar ===============
@@ -776,7 +777,7 @@ besteci(){
   return mc('besteci',q[0],q[1],['Haydn ve Beethoven','Schubert ve Brahms','Vivaldi ve Haydn','Beethoven ve Brahms','Vivaldi ve Schubert'],'Barok: Vivaldi · Klasik: Haydn, Beethoven · Romantik: Schubert, Brahms (defterdeki tabloya göre).');
 }
 };
-function qKey(q){return q.prompt+'|'+(q.type==='order'?q.answerOrder.join(','):q.options[q.answer])+'|'+(q.staff?JSON.stringify(q.staff.items.map(x=>[x.d,x.a,x.dur,x.dot?1:0,x.tri?1:0,x.color?1:0,(x.chord||[]).map(c=>[c.d,c.a])])):'')+(q.play&&!q.staff?'|'+JSON.stringify(q.play.items.map(x=>[x.d,x.dur,x.dot?1:0,x.tri?1:0])):'')}
+function qKey(q){if(q.key)return q.key;return q.prompt+'|'+(q.type==='order'?q.answerOrder.join(','):q.options?q.options[q.answer]:String(q.ansText))+'|'+(q.staff?JSON.stringify(q.staff.items.map(x=>[x.d,x.a,x.dur,x.dot?1:0,x.tri?1:0,x.color?1:0,(x.chord||[]).map(c=>[c.d,c.a])])):'')+(q.play&&!q.staff?'|'+JSON.stringify(q.play.items.map(x=>[x.d,x.dur,x.dot?1:0,x.tri?1:0])):'')}
 function makeQ(topic,avoid){
   let last=null;
   for(let k=0;k<25;k++){try{const useH=LVL==='zor'&&HARD[topic]&&Math.random()<.8;const q=(useH?HARD:GEN)[topic]();
@@ -803,7 +804,7 @@ let view='ana';
 function go(v){stopAll();if(typeof clearQT==='function')clearQT();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-const APP_VER='15 · 22.12.2026';
+const APP_VER='16 · 23.12.2026';
 async function forceUpdate(){
   toast('Güncelleniyor…');
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
@@ -819,6 +820,7 @@ RENDER.ana=function(){
   const st=store.get('stats',{});const total=Object.values(st).reduce((a,t)=>a+t.n,0);
   v.append(h('div',{class:'hero'},h('div',{class:'row',style:'justify-content:space-between'},h('div',null,h('b',null,String(streak())),h('div',{class:'small'},'gün üst üste çalışma')),h('div',{style:'text-align:right'},h('b',null,String(total)),h('div',{class:'small'},'cevaplanan soru')))));
   v.append(h('button',{class:'btn primary big',on:{click:()=>{go('test');startQuiz(TOPICS.map(t=>t.id),30)}}},'✏️ Karışık tekrar · 30 soru'));
+  v.append(examCard());
   v.append(h('div',{class:'card hoca'},h('div',{style:'font-weight:700'},'⭐ Tonalite apartmanı'),h('div',{class:'small muted',style:'margin:4px 0 8px'},'Do M – La m · Sol M – Mi m (Fa♯) · Fa M – Re m (Si♭). Bu sıralamaya dikkat, arada karıştırabilirsin!'),
     h('div',{class:'grid2'},h('button',{class:'btn',on:{click:()=>{go('konu');const d=[...document.querySelectorAll('#v-konu details')].find(x=>x.textContent.includes('Tonalite apartmanı'));if(d){d.open=true;d.scrollIntoView({behavior:'smooth'})}}}},'🏢 Apartmanı gör'),h('button',{class:'btn primary',on:{click:()=>{go('test');startQuiz(['tonalite'],20)}}},'20 soru'))));
   v.append(h('button',{class:'btn big',disabled:wr.length?null:true,on:{click:()=>{go('test');startWrong()}}},`🔁 Yanlışlarım (${wr.length})`));
@@ -858,6 +860,24 @@ RENDER.konu=function(){
     <p>🔑 Komşuyu bulma: majörden <b>m3 (1,5 perde) aşağı in</b> → minör. Do→La, Sol→Mi, Fa→Re.</p>
     <p class="small muted">Dairelere dokun: o tonalitenin gamı çalar.</p>`,
     testBtn('tonalite'));
+  {const pr=(a,b,lab)=>[{...n(a),dur:'w'},{...n(b),dur:'w',label:lab,bar:true}];const sc=(id,kind,dir)=>{const tg=scaleTarget(TON(id),kind,dir);const it=[];tg.forEach((m,mi)=>m.forEach((x,j)=>it.push({...x,dur:'q',bar:mi<tg.length-1&&j===m.length-1})));return it};
+  K('📝 Sınav hazırlık (23.12 ödevi)','sınav',
+    `<p>Sınav bu ödev sayfası gibi olacak: <b>1)</b> verilen seslerin üzerine aralık kurma, <b>2)</b> verilen aralıkları tanımlama, <b>3)</b> tonaliteleri (gam / arpej) çıkıcı-inici yazma.</p>
+    <p class="uyari">⚠️ <b>Bunlara dikkat, arada karıştırabilirsin:</b></p>
+    <p>🔢 <b>Rakam hesabı:</b> önce harfleri say (Re-Mi-Fa = 3'lü), sonra perdeyi kontrol et. ♯ ve ♭ rakamı değiştirmez.</p>
+    <p>🎹 <b>Mi–Fa ve Si–Do arası yarım perde:</b> Mi'nin üzerine M2 = <b>Fa♯</b> (1 perde), Fa değil!</p>
+    <p>🏷️ <b>Yeden ses donanıma yazılmaz:</b> La minör donanımında hiçbir şey yok; Sol♯ notanın önüne yazılır.</p>
+    <p>🎼 <b>Melodik minör:</b> çıkarken 6. ve 7. ses tizleşir, inerken doğal minör. Re minör: çıkarken Si♮ Do♯, inerken Do Si♭.</p>
+    <p>🔑 <b>Donanımı her zaman yaz</b>, arpejde de (Fa majör arpej → Si♭ donanımı).</p>
+    <p>↕️ <b>Çıkıcı mı inici mi?</b> Soruyu oku: inici gam üstteki tondan başlar.</p>
+    <p>✍️ Acele etme; notaları porteye düzenli ve net yerleştir.</p>`,
+    examCard(),
+    ex('Ödev 1. bölüm – doğru cevaplar',[...pr('F#4','G#4','M2'),...pr('G4','Bb4','m3'),...pr('E4','F#4','M2 ⚠️'),...pr('Db4','F4','M3'),...pr('C#4','D4','m2')],{names:false}),
+    ex('Ödev 2. bölüm – doğru cevaplar',[{chord:[n('D4'),n('F#4')],dur:'w',label:'M3',bar:true},{...n('Eb4'),dur:'w'},{...n('F4'),dur:'w',label:'M2',bar:true},{chord:[n('F#4'),n('A4')],dur:'w',label:'m3',bar:true},{...n('F#4'),dur:'w'},{...n('G#4'),dur:'w',label:'M2',bar:true},{...n('Bb4'),dur:'w'},{...n('C5'),dur:'w',label:'M2'}],{names:false}),
+    ex('La minör armonik – inici (donanım yok!)',sc('Lam','arm','down'),{},110),
+    ex('Re minör melodik – çıkıcı | inici',sc('Rem','mel','updown'),{key:-1},110),
+    ex('Mi minör melodik – çıkıcı | inici',sc('Mim','mel','updown'),{key:1},110),
+    ex('Fa majör arpej – çıkıcı | inici (Si♭ donanımı!)',sc('FaM','arpej','updown'),{key:-1},100));}
   K('Temel dereceler ve fonksiyonlar','yeni',
     `<table class="t"><tr><th>Derece</th><th>Türkçe</th><th>Fonksiyon</th></tr>
     <tr><td><b>I</b></td><td>Eksen (E)</td><td>Tonik (T)</td></tr>
@@ -1224,6 +1244,7 @@ RENDER.test=function(){if(quiz&&!quiz.done)return drawQ();drawSetup()};
 function drawSetup(){
   const v=$('v-test');v.innerHTML='';quiz=null;
   v.append(h('h1',null,'Tekrar & Test'),h('div',{class:'muted small'},'Konuları seç, sorular her seferinde yeniden üretilir. Yanlış yaptıkların “Yanlışlarım”a eklenir; iki kez doğru yapınca listeden çıkar.'));
+  v.append(examCard());
   const card=h('div',{class:'card'});
   const chips=h('div',{class:'chips'});
   TOPICS.forEach(t=>{const b=h('button',{class:'chip'+(selTopics.includes(t.id)?' on':'')},t.name);b.onclick=()=>{selTopics=selTopics.includes(t.id)?selTopics.filter(x=>x!==t.id):selTopics.concat(t.id);store.set('sel',selTopics);b.classList.toggle('on')};chips.append(b)});
@@ -1253,7 +1274,7 @@ function startQuiz(topics,count){
   quiz={qs,i:0,score:0,wrongs:[],done:false,review:false,timed:TIMED&&LVL==='zor',t0:Date.now()};drawQ();
 }
 function startWrong(){const wr=store.get('wrong',[]);if(!wr.length){toast('Yanlış yok 🎉');return}
-  const qs=shuffle(wr).slice(0,30).map(w=>{const q=JSON.parse(JSON.stringify(w.q));if(q.type!=='order'){const c=q.options[q.answer];q.options=shuffle(q.options);q.answer=q.options.indexOf(c)}else q.items=shuffle(q.items);return q});
+  const qs=shuffle(wr).slice(0,30).map(w=>{const q=JSON.parse(JSON.stringify(w.q));if(!q.options&&q.type!=='order')return q;if(q.type!=='order'){const c=q.options[q.answer];q.options=shuffle(q.options);q.answer=q.options.indexOf(c)}else q.items=shuffle(q.items);return q});
   quiz={qs,i:0,score:0,wrongs:[],done:false,review:true,timed:TIMED&&LVL==='zor'};drawQ()}
 let qTimer=null;function clearQT(){if(qTimer){clearInterval(qTimer);qTimer=null}}
 function drawQ(){
@@ -1261,7 +1282,7 @@ function drawQ(){
   const v=$('v-test');v.innerHTML='';const q=quiz.qs[quiz.i];
   if(!q){return drawEnd()}
   const tn=TOPICS.find(t=>t.id===q.topic);
-  v.append(h('div',{class:'row',style:'justify-content:space-between;margin-top:8px'},h('span',{class:'pill'},(quiz.review?'Yanlışlarım · ':'')+(tn?tn.name:'')),h('span',{class:'muted small'},(quiz.i+1)+' / '+quiz.qs.length)));
+  v.append(h('div',{class:'row',style:'justify-content:space-between;margin-top:8px'},h('span',{class:'pill'},(quiz.review?'Yanlışlarım · ':'')+(q.sec?'📝 '+SEC[q.sec]:(tn?tn.name:''))),h('span',{class:'muted small'},(quiz.i+1)+' / '+quiz.qs.length)));
   v.append(h('div',{class:'bar',style:'margin:8px 0'},h('i',{style:`width:${100*quiz.i/quiz.qs.length}%`})));
   const card=h('div',{class:'card'});v.append(card);
   card.append(h('div',{style:'font-size:18px;font-weight:700;line-height:1.35'},q.prompt));
@@ -1270,15 +1291,19 @@ function drawQ(){
   if(q.play){card.append(h('button',{class:'play',style:'margin-top:4px',on:{click:()=>playItems(q.play.items,{bpm:q.play.bpm,countIn:q.play.countIn,onNote:i=>box&&box.svg.hl(i)})}},'▶ Dinle'))}
   let answered=false;
   const after=(ok,detail)=>{
-    clearQT();if(answered)return;answered=true;record(q.topic,ok,q);if(ok)quiz.score++;else quiz.wrongs.push(q);
+    clearQT();if(answered)return;answered=true;q._ok=ok;record(q.topic,ok,q);if(ok)quiz.score++;else quiz.wrongs.push(q);
     card.append(h('div',{class:'fb '+(ok?'ok':'bad')},(ok?'✓ Doğru! ':'✗ Yanlış. ')+(detail||'')+(q.explain||'')));
-    if(q.revealItems){card.append(staffBox(q.revealItems,Object.assign({names:true},q.revealO||{})))}
+    if(q.revealMulti){q.revealMulti.forEach(it=>card.append(fitBox(it,Object.assign({names:true},q.revealO||{}))))}
+    else if(q.revealItems){card.append(staffBox(q.revealItems,Object.assign({names:true},q.revealO||{})))}
     else if(q.reveal&&q.staff){card.append(staffBox(q.staff.items,Object.assign({},q.staff.o,{names:true})))}
     const nx=h('button',{class:'btn primary big'},quiz.i+1<quiz.qs.length?'Sıradaki →':'Sonucu gör');nx.onclick=()=>{stopAll();quiz.i++;drawQ()};card.append(nx);
     try{nx.focus({preventScroll:true})}catch(_){nx.focus()}
     nx.scrollIntoView({behavior:'smooth',block:'nearest'});
   };
-  if(q.type==='order'){
+  if(q.type==='write')drawWrite(card,q,after);
+  else if(q.type==='ivid')drawIvid(card,q,after);
+  else if(q.type==='scale')drawScale(card,q,after);
+  else if(q.type==='order'){
     const picked=[];const pk=h('div',{class:'order-picked'},h('span',{class:'muted small',style:'background:none;color:var(--muted)'},'Sırayla dokun…'));
     const opts=h('div',{class:'opts'});
     q.items.forEach(it=>{const b=h('button',{class:'opt'},it);b.onclick=()=>{if(answered||b.disabled)return;picked.push(it);b.disabled=true;b.classList.add('sel');
@@ -1302,10 +1327,152 @@ function drawEnd(){
   v.append(h('h1',null,p>=90?(LVL==='zor'?'Hoca seviyesi! 🏆':'Harika! 🎉'):p>=75?'Güzel! 👏':'Biraz daha tekrar 💪'));
   if(quiz.t0)v.append(h('div',{class:'muted small'},`${LVL==='zor'?'Zor mod':'Normal mod'} · süre ${Math.round((Date.now()-quiz.t0)/60000)} dk`));
   v.append(h('div',{class:'hero'},h('b',null,quiz.score+' / '+quiz.qs.length),h('div',{class:'small'},'%'+p+' doğru')));
-  if(quiz.wrongs.length){const c=h('div',{class:'card'},h('h3',{style:'margin-top:0'},'Yanlış yaptıkların'));quiz.wrongs.forEach(q=>c.append(h('div',{class:'small',style:'padding:6px 0;border-bottom:1px solid var(--border)'},h('div',{style:'font-weight:700'},q.prompt),h('div',{class:'muted'},q.type==='order'?q.answerOrder.join(' → '):'Doğru: '+q.options[q.answer]))));v.append(c);
-    v.append(h('button',{class:'btn primary big',on:{click:()=>{const qs=quiz.wrongs.map(q=>{q=JSON.parse(JSON.stringify(q));if(q.type!=='order'){const c=q.options[q.answer];q.options=shuffle(q.options);q.answer=q.options.indexOf(c)}else q.items=shuffle(q.items);return q});quiz={qs,i:0,score:0,wrongs:[],done:false,review:true};drawQ()}}},'Bu yanlışları hemen tekrar et'))}
+  if(quiz.exam)v.append(examSummary(quiz.qs));
+  if(quiz.wrongs.length){const c=h('div',{class:'card'},h('h3',{style:'margin-top:0'},'Yanlış yaptıkların'));quiz.wrongs.forEach(q=>c.append(h('div',{class:'small',style:'padding:6px 0;border-bottom:1px solid var(--border)'},h('div',{style:'font-weight:700'},q.prompt),h('div',{class:'muted'},ansTxt(q)))));v.append(c);
+    v.append(h('button',{class:'btn primary big',on:{click:()=>{const qs=quiz.wrongs.map(q=>{q=JSON.parse(JSON.stringify(q));if(!q.options&&q.type!=='order')return q;if(q.type!=='order'){const c=q.options[q.answer];q.options=shuffle(q.options);q.answer=q.options.indexOf(c)}else q.items=shuffle(q.items);return q});quiz={qs,i:0,score:0,wrongs:[],done:false,review:true};drawQ()}}},'Bu yanlışları hemen tekrar et'))}
   v.append(h('button',{class:'btn big',on:{click:drawSetup}},'Yeni test'),h('button',{class:'btn big',on:{click:()=>go('ana')}},'Ana sayfa'));
 }
+
+// =============== SINAV HAZIRLIK (23.12 ödevi biçiminde) ===============
+const SEC={1:'1 · Aralık kurma',2:'2 · Aralık tanımlama',3:'3 · Gam ve arpej yazma'};
+const SECLONG={1:'Verilen seslerin üzerine istenen aralıkları kurun.',2:'Verilen aralıkları tanımlayın.',3:'Verilen tonaliteleri yazın, çıkıcı / inici olduğuna bakın. Donanımları unutmayın!'};
+const ACC_CYCLE=[null,1,-1,0];
+const letterOf=d=>((d%7)+7)%7;
+const IVNUM={m2:2,M2:2,m3:3,M3:3,T4:4,T8:8};
+const SUF={2:"2'li",3:"3'lü",4:"4'lü",5:"5'li",6:"6'lı",7:"7'li",8:"8'li"};
+function ivName(a,b){const st=b.d-a.d,se=midi(b)-midi(a);for(const k in IV){if(IV[k][0]===st&&IV[k][1]===se)return k}return null}
+function letterCount(a,b){const lo=Math.min(a.d,b.d),hi=Math.max(a.d,b.d),r=[];for(let d=lo;d<=hi;d++)r.push(NAMES[letterOf(d)]);return r.join('-')}
+const ansTxt=q=>q.type==='order'?q.answerOrder.join(' → '):q.options?'Doğru: '+q.options[q.answer]:'Doğru: '+q.ansText;
+function qWrite(base,iv,down){
+  const ans=ivNote(base,iv,!!down);if(!ans)return null;
+  const L='CDEFGAB'[letterOf(base.d)];
+  const trap=!down&&!base.a&&iv==='M2'&&(L==='E'||L==='B')?` Dikkat: ${nm(base)}–${NAMES[letterOf(ans.d)]} arası yarım perde, M2 (1 perde) için ${nm(ans)} gerekir!`:'';
+  return {type:'write',topic:'aralik',sec:1,base,iv,down:!!down,ans,
+    prompt:`${nm(base)} sesinin ${down?'ALTINA':'üzerine'} ${iv}${down?'↓':''} kur (${IV[iv][2]} = ${IV[iv][3]}).`,
+    ansText:nm(ans),explain:`${nm(base)} ${down?'−':'+'} ${IV[iv][3]} = ${nm(ans)}. Önce rakamı say (${letterCount(base,ans)} → ${SUF[IVNUM[iv]]}), sonra perdeyi ayarla.`+trap,
+    key:'W|'+base.d+'.'+base.a+'|'+iv+(down?'d':'u')}
+}
+function qId(a,b,harm,desc){
+  const iv=ivName(a,b);if(!iv)return null;
+  const items=harm?[{chord:[a,b],dur:'w'}]:desc?[wn(b),wn(a)]:[wn(a),wn(b)];
+  return {type:'ivid',topic:'aralik',sec:2,a,b,harm,iv,prompt:`Bu aralığı tanımla (${harm?'armonik – alt alta':desc?'melodik – inici':'melodik – yan yana'}).`,staff:{items,o:{}},
+    ansText:iv,explain:`${letterCount(a,b)} → ${SUF[IVNUM[iv]]}; ${IV[iv][3]} → ${iv} (${IV[iv][2]}).`,key:'I|'+a.d+'.'+a.a+'|'+b.d+'.'+b.a+(harm?'h':desc?'d':'m')}
+}
+const KMAPS=[['İşaretsiz (donanım yok)',{}],['Fa♯',{3:1}],['Si♭',{6:-1}]];
+const DECOY={Lam:['Sol♯',{4:1}],Mim:['Fa♯ + Re♯',{3:1,1:1}],Rem:['Si♭ + Do♯',{6:-1,0:1}],SolM:['Fa♯ + Do♯',{3:1,0:1}],FaM:['Si♭ + Mi♭',{6:-1,2:-1}]};
+const KINDLAB={maj:'',nat:'doğal',arm:'armonik',mel:'melodik',arpej:'arpej'};
+const DIRLAB={up:'çıkıcı',down:'inici',updown:'çıkıcı ve inici'},DIRUP={up:'ÇIKICI',down:'İNİCİ',updown:'ÇIKICI ve İNİCİ'};
+function scaleTarget(T,kind,dir){
+  const t=n(T.t);
+  if(kind==='arpej'){const s=scaleUp(t,PAT[T.minor?'arm':'maj']);return [[s[0],s[2],s[4],s[7]],[s[7],s[4],s[2],s[0],s[6],s[0]]]}
+  const up=scaleUp(t,PAT[kind]),down=scaleUp(t,PAT[kind==='mel'?'nat':kind]).reverse();
+  return dir==='up'?[up]:dir==='down'?[down]:[up,down];
+}
+function qScale(Tid,kind,dir){
+  const T=TON(Tid);if(kind==='arpej')dir='updown';const tgt=scaleTarget(T,kind,dir);
+  const opts=KMAPS.slice();if(DECOY[Tid])opts.push(DECOY[Tid]);
+  const name=T.name+(kind==='maj'||kind==='arpej'?'':' '+KINDLAB[kind]);
+  return {type:'scale',topic:kind==='arpej'?'arpej':'gam',sec:3,T:Tid,kind,dir,tgt,kopts:opts.map(o=>o[0]),kmaps:opts.map(o=>o[1]),
+    prompt:kind==='arpej'?`${T.name} arpejini çıkıcı ve inici yaz.`:`${name} gamını ${DIRUP[dir]} yaz.`,
+    ansText:`${keyName(T.key)} · `+tgt.map(m=>m.map(nm).join(' ')).join(' | '),explain:'',key:'S|'+Tid+kind+dir}
+}
+const sameMap=(a,b)=>{for(let l=0;l<7;l++)if((a[l]||0)!==(b[l]||0))return false;return true};
+function effNotes(tgt,writ,kmap){let k=0;const out=[];tgt.forEach(m=>{const mem={};m.forEach(x=>{const w=writ[k++];if(w!==null&&w!==undefined)mem[x.d]=w;out.push(x.d in mem?mem[x.d]:(kmap[letterOf(x.d)]||0))})});return out}
+function chipRow(label,arr,onPick){const row=h('div',{class:'chips',style:'margin-top:6px'});if(label)row.append(h('span',{class:'small muted',style:'align-self:center;margin-right:4px'},label));
+  const bs=arr.map((t,i)=>{const b=h('button',{class:'chip'},t);b.onclick=()=>onPick(i,b,bs);row.append(b);return b});return {row,bs}}
+const selOne=(bs,i)=>bs.forEach((x,k)=>x.classList.toggle('on',k===i));
+function drawWrite(card,q,after){
+  let L=null,A=0,done=false;const holder=h('div');card.append(holder);
+  const cur=()=>{if(L===null)return null;const bl=letterOf(q.base.d);const d=q.down?q.base.d-(((bl-L)+7)%7||7):q.base.d+(((L-bl)+7)%7||7);return {d,a:A}};
+  const draw=col=>{const c=cur();const it=[wn(q.base)];it.push(c?wn(c,{color:col||'var(--accent)'}):{...wn({d:q.base.d+(q.down?-2:2),a:0}),color:'var(--border)',label:'?'});holder.innerHTML='';holder.append(staffBox(it,{width:230}))};
+  draw();
+  const lr=chipRow('Nota:',NAMES,(i,b,bs)=>{if(done)return;L=i;selOne(bs,i);draw()});
+  const ar=chipRow('İşaret:',['işaretsiz','♯ diyez','♭ bemol'],(i,b,bs)=>{if(done)return;A=[0,1,-1][i];selOne(bs,i);draw()});selOne(ar.bs,0);
+  const ck=h('button',{class:'btn primary',style:'margin-top:10px;width:100%'},'Kontrol et ✓');
+  ck.onclick=()=>{if(done)return;if(L===null){toast('Önce notayı seç');return}done=true;ck.disabled=true;const c=cur();const ok=c.d===q.ans.d&&c.a===q.ans.a;let det='';
+    if(!ok)det=c.d!==q.ans.d?`Rakam hesabı hatalı: ${SUF[IVNUM[q.iv]]} = ${NAMES[letterOf(q.ans.d)]} harfi olmalı (sen ${SUF[Math.abs(c.d-q.base.d)+1]||'?'} yazdın). `:`Harf doğru ama perde yanlış: ${nm(c)} değil, ${nm(q.ans)}. `;
+    draw(ok?'var(--ok,#2e7d32)':'var(--bad,#c62828)');q.revealItems=[wn(q.base),wn(q.ans,{color:'var(--accent)'})];after(ok,det)};
+  card.append(lr.row,ar.row,ck);
+}
+function drawIvid(card,q,after){
+  let N=null,Y=null,done=false;const nums=['2','3','4','5','6','8'],qs=[['m','minör (m)'],['M','majör (M)'],['T','tam (T)']];
+  const nr=chipRow('Rakam:',nums.map(x=>SUF[x]),(i,b,bs)=>{if(done)return;N=+nums[i];selOne(bs,i);upd()});
+  const yr=chipRow('Türü:',qs.map(x=>x[1]),(i,b,bs)=>{if(done)return;Y=qs[i][0];selOne(bs,i);upd()});
+  const ck=h('button',{class:'btn primary',style:'margin-top:10px;width:100%'},'Kontrol et ✓');const upd=()=>{};
+  ck.onclick=()=>{if(done)return;if(!N||!Y){toast('Rakamı ve türü seç');return}done=true;ck.disabled=true;const ok=(Y+N)===q.iv;let det='';
+    if(!ok)det=N!==IVNUM[q.iv]?`Rakam hesabı hatalı! Harfleri say: ${letterCount(q.a,q.b)} → ${SUF[IVNUM[q.iv]]}. `:`Rakam doğru, türü yanlış: ${nm(q.a)}–${nm(q.b)} = ${IV[q.iv][3]} → ${q.iv}. `;
+    q.revealItems=q.harm?[{chord:[q.a,q.b],dur:'w',label:q.iv}]:[wn(q.a),wn(q.b,{label:q.iv})];after(ok,det)};
+  card.append(h('button',{class:'play',style:'margin-top:4px',on:{click:()=>playItems(q.harm?[{chord:[q.a,q.b],dur:'w'}]:[{...q.a,dur:'h'},{...q.b,dur:'h'}],{bpm:70})}},'▶ Dinle'),nr.row,yr.row,ck);
+}
+function drawScale(card,q,after){
+  const T=TON(q.T);let ki=null,done=false;const flat=[].concat(...q.tgt);const writ=flat.map(()=>null);let bad=new Set();
+  card.append(h('div',{class:'small muted',style:'margin-top:6px'},'1) Donanımı seç  2) Gereken notalara dokunup işaret koy: dokundukça ♯ → ♭ → ♮ → işaretsiz.'));
+  const holder=h('div');
+  let hi=-1;
+  const draw=col=>{holder.innerHTML='';let k=0;q.tgt.forEach((m,mi)=>{const k0=k;const it=m.map(x=>{const w=writ[k];const c=col?(bad.has(k)?'var(--bad,#c62828)':null):(k===hi?'var(--accent)':null);k++;return {d:x.d,a:w==null?0:w,wacc:w,dur:'w',color:c}});
+    if(q.tgt.length>1)holder.append(h('div',{class:'small muted',style:'margin-top:4px'},mi===0?'Çıkıcı ↑':'İnici ↓'));
+    const box=fitBox(it,{keyMap:ki==null?{}:q.kmaps[ki],end:mi===q.tgt.length-1});holder.append(box);box.svg.groups.forEach((g,i)=>{g.style.cursor='pointer';g.addEventListener('click',()=>cyc(k0+i))})})};
+  const nb=[];const cyc=i=>{if(done)return;hi=i;const j=ACC_CYCLE.indexOf(writ[i]);writ[i]=ACC_CYCLE[(j+1)%4];const w=writ[i];nb[i].textContent=NAMES[letterOf(flat[i].d)]+(w==null?'':w===0?'♮':accS(w));nb[i].classList.toggle('on',w!=null);draw()};
+  const kr=chipRow('Donanım:',q.kopts,(i,b,bs)=>{if(done)return;ki=i;selOne(bs,i);draw()});
+  const nr=h('div',{class:'chips',style:'margin-top:6px'});let k=0;
+  q.tgt.forEach((m,mi)=>{if(mi)nr.append(h('span',{class:'muted',style:'align-self:center'},'|'));m.forEach(x=>{const i=k++;const b=h('button',{class:'chip'},NAMES[letterOf(x.d)]);b.onclick=()=>cyc(i);nb.push(b);nr.append(b)})});
+  const ck=h('button',{class:'btn primary',style:'margin-top:10px;width:100%'},'Kontrol et ✓');
+  ck.onclick=()=>{if(done)return;if(ki==null){toast('Önce donanımı seç');return}done=true;ck.disabled=true;const kmap=q.kmaps[ki];const keyOk=sameMap(kmap,keySig(T.key));
+    const eff=effNotes(q.tgt,writ,kmap);flat.forEach((x,i)=>{if(eff[i]!==(x.a||0))bad.add(i)});const ok=keyOk&&!bad.size;let det='';
+    if(!keyOk)det+=ki>=3&&T.minor?`Yeden ses donanıma yazılmaz! ${T.name} donanımı: ${keyName(T.key)}. `:`Donanım yanlış: ${T.name} → ${keyName(T.key)}. `;
+    if(bad.size)det+=`Yanlış ${bad.size} ses: `+[...bad].map(i=>`${i+1}. nota ${nm({d:flat[i].d,a:eff[i]})} → ${nm(flat[i])} olmalı`).join(', ')+'. ';
+    if(!ok){det+=q.kind==='mel'?'Melodik minör: çıkarken 6. ve 7. ses tizleşir, inerken doğal minör. ':q.kind==='arm'?'Armonik minör: 7. ses (yeden ses) hem çıkarken hem inerken tizleşir, notanın önüne yazılır. ':q.kind==='arpej'?'Arpejde de donanımı yaz; minörde sansible tizleşir. ':''}
+    draw(true);q.revealMulti=q.tgt.map(m=>m.map(x=>({...x,dur:'w'})));q.revealItems=null;q.revealO={key:T.key,names:true};after(ok,det)};
+  draw();card.append(kr.row,holder,nr,ck);
+}
+const oddN=x=>x&&((x.a===1&&(letterOf(x.d)===2||letterOf(x.d)===6))||(x.a===-1&&(letterOf(x.d)===3||letterOf(x.d)===0)));
+function genExam(){
+  const out=[],used=new Set();const zor=LVL==='zor';
+  const add=q=>{if(q&&(q.type!=='write'||!oddN(q.ans))&&(q.type!=='ivid'||!oddN(q.b))&&!used.has(q.key)){used.add(q.key);out.push(q);return true}return false};
+  const TRAP={M2:['E4','B3','E4','B3','Eb4','Ab4','C#4','F#4'],m2:['C#4','F#4','G#4','D#4','E4','B3','A4'],M3:['Db4','Eb4','Ab4','E4','B3','A4','F#4'],m3:['G4','C#4','F#4','D4','E4','B3','G#4'],T4:['F4','F#4','Bb3','C#4','Eb4']};
+  const ivs1=shuffle(['m2','M2','m3','M3',zor?pick(['T4','M2','M3']):pick(['m2','M2','m3','M3'])]);let g=0;
+  while(out.length<5&&g++<300){const iv=ivs1[out.length];const down=zor&&Math.random()<.2;let base=Math.random()<.45?n(pick(TRAP[iv])):rb(27,33,.65);if(down)base={d:base.d+3,a:base.a};
+    const q=qWrite(base,iv,down);if(q&&q.ans.d>=25&&q.ans.d<=37)add(q)}
+  g=0;while(out.length<10&&g++<300){const iv=pick(zor?['m2','M2','m3','M3','m2','M2','m3','M3','T4']:['m2','M2','m3','M3']);const a=rb(27,33,.65);const b=ivNote(a,iv,false);if(!b||b.d>37)continue;const harm=Math.random()<.45;add(qId(a,b,harm,!harm&&zor&&Math.random()<.3))}
+  const mins=['Lam','Mim','Rem'],majs=['DoM','SolM','FaM'];
+  const plan=shuffle([[pick(mins),'arm',pick(['up','down','updown'])],[pick(mins),'mel','updown'],[pick(majs),'maj',pick(['up','down','updown'])],[pick(TONS).id,'arpej','updown'],[pick(mins),pick(['nat','arm','mel']),pick(['up','down','updown'])]]);
+  plan.forEach(p=>{if(!add(qScale(...p))){for(let k=0;k<30;k++)if(add(qScale(pick(TONS).id,pick(['arm','mel','maj','arpej']),pick(['up','down','updown']))))break}});
+  return out.map(q=>{if(q.type==='scale'){const T=TON(q.T);if((q.kind==='arm'||q.kind==='nat'||q.kind==='mel')&&!T.minor)return qScale(q.T,'maj',q.dir)}return q});
+}
+function odevSet(){ // 23.12 ödev sayfasındaki sorular
+  return [qWrite(n('F#4'),'M2'),qWrite(n('G4'),'m3'),qWrite(n('E4'),'M2'),qWrite(n('Db4'),'M3'),qWrite(n('C#4'),'m2'),
+    qId(n('D4'),n('F#4'),true),qId(n('Eb4'),n('F4'),false),qId(n('F#4'),n('A4'),true),qId(n('F#4'),n('G#4'),false),qId(n('Bb4'),n('C5'),false),
+    qScale('Lam','arm','down'),qScale('SolM','maj','up'),qScale('Rem','mel','updown'),qScale('Mim','mel','updown'),qScale('FaM','arpej','updown')].filter(Boolean);
+}
+function startExam(kind){go('test');const qs=kind==='odev'?odevSet():genExam();quiz={qs,i:0,score:0,wrongs:[],done:false,review:false,timed:false,exam:kind,t0:Date.now()};drawQ()}
+function examSummary(qs){
+  const c=h('div',{class:'card'},h('h3',{style:'margin-top:0'},'📝 Bölüm bölüm'));const tips=[];
+  [1,2,3].forEach(s=>{const a=qs.filter(q=>q.sec===s);if(!a.length)return;const k=a.filter(q=>q._ok).length;c.append(h('div',{class:'topicrow'},h('div',{class:'nm'},SEC[s]),h('div',{class:'bar'},h('i',{style:`width:${100*k/a.length}%;${k<a.length*.6?'background:var(--bad)':''}`})),h('div',{class:'pc'},k+'/'+a.length)));
+    if(k<a.length)tips.push(s===1?'Aralık kurarken önce rakamı say (harfleri tek tek say), sonra perdeyi ayarla. Mi–Fa ve Si–Do arası yarım perde!':s===2?'Aralık tanırken önce harfleri say → rakam; sonra perde → tür. Rakam hesabını acele etme.':'Gam yazarken: donanımı yaz, yeden ses donanıma yazılmaz, melodik minör inerken doğal olur, çıkıcı mı inici mi oku.')});
+  if(tips.length)c.append(h('div',{class:'uyari small',style:'margin-top:8px'},...tips.map(t=>h('div',null,'⚠️ '+t))));
+  else c.append(h('div',{class:'small',style:'margin-top:8px'},'Hepsi doğru, sınava hazırsın! 🎉'));
+  return c;
+}
+function examCard(){return h('div',{class:'card hoca'},h('div',{style:'font-weight:700'},'📝 Sınav hazırlık'),h('div',{class:'small muted',style:'margin:4px 0 8px'},'Ödev sayfası gibi 3 bölüm: aralık kurma · aralık tanımlama · gam ve arpej yazma. Şık yok, sınavdaki gibi yazarak çözülür.'),
+  h('div',{class:'grid2'},h('button',{class:'btn',on:{click:()=>startExam('odev')}},'📄 23.12 ödevini çöz'),h('button',{class:'btn primary',on:{click:()=>startExam('yeni')}},'🆕 Yeni sınav provası')))}
+// zor moda sınav uyarılarıyla ilgili ek sorular
+function sinavMC(){
+  const r=rnd(6);
+  if(r===0)return mc('gam','Yeden ses (sansible) donanıma yazılır mı?','Hayır, notanın önüne yazılır',['Hayır, notanın önüne yazılır','Evet, donanıma yazılır','Sadece armonik minörde donanıma yazılır','Sadece inerken donanıma yazılır'],'Donanım yalnız tonalitenin kendi işaretleridir. Yeden ses (La minörde Sol♯) her seferinde notanın önüne yazılır. La minör donanımında hiçbir şey yok.');
+  if(r===1){const T=pick([TON('Lam'),TON('Mim'),TON('Rem')]);const s=scaleUp(n(T.t),PAT.arm);
+    return mc('gam',`Bu ${T.name} armonik gamının yazımında hata ne?`,'Yeden ses donanıma yazılmış',['Yeden ses donanıma yazılmış','Hata yok','6. ses de tizleşmeliydi','Donanım eksik'],`${T.name} donanımı: ${keyName(T.key)}. Yeden ses (${nm(s[6])}) donanıma değil, notanın önüne yazılır.`,{staff:{items:s.map(x=>({...x,dur:'q',wacc:null})),o:{keyMap:DECOY[T.id][1]}}})}
+  if(r===2){const T=pick([TON('Rem'),TON('Mim'),TON('Lam')]);const nat=scaleUp(n(T.t),PAT.nat),mel=scaleUp(n(T.t),PAT.mel);const c=`${nm(nat[6])} ve ${nm(nat[5])} (doğal)`;
+    return mc('gam',`${T.name} melodik gamı İNERKEN 7. ve 6. sesler nasıl olur?`,c,[`${nm(mel[6])} ve ${nm(mel[5])}`,`${nm(mel[6])} ve ${nm(nat[5])}`,`${nm(nat[6])} ve ${nm(mel[5])}`],`Melodik minör: çıkarken 6. ve 7. ses tizleşir (${nm(mel[5])}, ${nm(mel[6])}); inerken doğal minör (${nm(nat[6])}, ${nm(nat[5])}).`)}
+  if(r===3){const T=pick([TON('FaM'),TON('Rem'),TON('Mim')]);return mc('arpej',`${T.name} arpejinde ${T.key>0?'Fa':'Si'} sesi geçmiyor. Donanım yazılır mı?`,'Evet, donanım her zaman yazılır',['Evet, donanım her zaman yazılır','Hayır, gerek yok','Sadece inerken yazılır','Sadece son notaya yazılır'],`Donanım tonalitenin kimliğidir: ${T.name} → ${keyName(T.key)}. O ses arpejde geçmese de yazılır.`)}
+  if(r===4){const T=pick(TONS);const s=scaleUp(n(T.t),PAT[T.minor?'nat':'maj']);return mc('gam',`“${T.name} gamını İNİCİ yaz” denirse ilk nota hangisi olur?`,`Üstteki ${nm(s[7])} (8. ses), aşağı inerek`,[`Üstteki ${nm(s[7])} (8. ses), aşağı inerek`,`Alttaki ${nm(s[0])}, yukarı çıkarak`,`${nm(s[4])} (5. ses)`,`${nm(s[6])} (yeden ses)`],'İnici gam tonun üst oktavından başlar ve aşağı iner. Çıkıcı mı inici mi olduğunu soruda mutlaka oku!')}
+  const L=pick([['Mi','Fa♯',['Fa','Sol','Sol♭']],['Si','Do♯',['Do','Re','Re♭']]]);
+  return mc('aralik',`${L[0]} sesinin üzerine M2 (1 perde) hangi ses?`,L[1],L[2],`${L[0]}–${L[1].replace('♯','')} arası yarım perdedir; M2 = 1 tam perde olduğu için ${L[1]} yazılır.`);
+}
+{const _hg=HARD.gam,_ha=HARD.aralik;
+ HARD.gam=function(){return Math.random()<.35?sinavMC():_hg()};
+ HARD.aralik=function(){const x=Math.random();if(x<.15){const iv=pick(['m2','M2','m3','M3','T4']);const a=rb(27,33,.7);const b=ivNote(a,iv,false);if(!b)return _ha();const harm=Math.random()<.5;
+   return mc('aralik','Rakam hesabı: bu aralık kaçlı?',SUF[IVNUM[iv]],Object.values(SUF).slice(0,6),`Harfleri say: ${letterCount(a,b)} → ${SUF[IVNUM[iv]]}. İşaretler (♯ ♭) rakamı değiştirmez!`,{staff:{items:harm?[{chord:[a,b],dur:'w'}]:[wn(a),wn(b)],o:{}}})}
+  if(x<.22)return sinavMC();return _ha()}}
 
 // =============== Başlat ===============
 document.addEventListener('touchstart',function u(){audio();document.removeEventListener('touchstart',u)},{passive:true});
@@ -1375,6 +1542,7 @@ if(IS_TV||IN_APP){
 }
 window.sdBack=()=>{if(view!=='ana'){go('ana');return true}return false};
 go('ana');
+window.__EX={startExam,get quiz(){return quiz},letterOf,IVNUM,TON,sameMap,keySig,genExam,odevSet,sinavMC};
 window.__SD={HARD,qKey,setLVL:v=>{LVL=v},GEN,TOPICS,makeQ,staff,gamNotes,arpejNotes,TONS,genMelody,nm};
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 })();
