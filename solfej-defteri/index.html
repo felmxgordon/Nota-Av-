@@ -39,6 +39,12 @@ p{line-height:1.45}
 .small{font-size:13px}
 .hidden{display:none!important}
 button{font-family:inherit;font-size:15px;color:inherit;cursor:pointer}
+.qtime{display:flex;align-items:center;gap:10px;margin:10px 0 0;position:sticky;top:0;z-index:5;background:var(--surface);padding:6px 0}
+.qtime .bar{flex:1;margin:0;height:12px}
+.qtime .bar i{display:block;height:100%;border-radius:inherit}
+.qtime b{min-width:3.6em;text-align:right;font-variant-numeric:tabular-nums;font-size:20px;line-height:1}
+@keyframes sdblink{0%,49%{opacity:1}50%,100%{opacity:.08}}
+.qtime.blink .bar i,.qtime.blink b{animation:sdblink 1s linear infinite}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin:10px 0;box-shadow:var(--shadow)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:10px 14px;font-weight:600}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -804,7 +810,7 @@ let view='ana';
 function go(v){stopAll();if(typeof clearQT==='function')clearQT();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-const APP_VER='16 · 23.12.2026';
+const APP_VER='17 · 27.12.2026';
 async function forceUpdate(){
   toast('Güncelleniyor…');
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
@@ -1276,7 +1282,8 @@ function startQuiz(topics,count){
 function startWrong(){const wr=store.get('wrong',[]);if(!wr.length){toast('Yanlış yok 🎉');return}
   const qs=shuffle(wr).slice(0,30).map(w=>{const q=JSON.parse(JSON.stringify(w.q));if(!q.options&&q.type!=='order')return q;if(q.type!=='order'){const c=q.options[q.answer];q.options=shuffle(q.options);q.answer=q.options.indexOf(c)}else q.items=shuffle(q.items);return q});
   quiz={qs,i:0,score:0,wrongs:[],done:false,review:true,timed:TIMED&&LVL==='zor'};drawQ()}
-let qTimer=null;function clearQT(){if(qTimer){clearInterval(qTimer);qTimer=null}}
+const DARKQ=()=>{const c=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();return c&&parseInt(c.replace('#','').slice(0,2),16)<80};
+let qTimer=null,qTimeEl=null;function clearQT(){if(qTimer){clearInterval(qTimer);qTimer=null}if(qTimeEl){qTimeEl.classList.remove('blink');qTimeEl=null}}
 function drawQ(){
   clearQT();
   const v=$('v-test');v.innerHTML='';const q=quiz.qs[quiz.i];
@@ -1318,9 +1325,13 @@ function drawQ(){
     card.append(opts);
   }
   if(q.autoplay&&q.play)setTimeout(()=>{if(quiz&&quiz.qs[quiz.i]===q)playItems(q.play.items,{bpm:q.play.bpm,countIn:q.play.countIn})},400);
-  if(quiz.timed){const lim=(q.type==='order'?30:20)*1000,t0=Date.now();const tb=h('div',{class:'bar',style:'margin:10px 0 0;height:6px'},h('i',{style:'width:100%;background:var(--gold);transition:width .25s linear'}));card.insertBefore(tb,card.children[1]);
-    qTimer=setInterval(()=>{const left=Math.max(0,lim-(Date.now()-t0));tb.firstChild.style.width=(100*left/lim)+'%';if(left<8000)tb.firstChild.style.background='var(--bad)';
-      if(left<=0){clearQT();if(!answered){const ob=card.querySelectorAll('.opts .opt');if(q.type!=='order'&&ob[q.answer])ob[q.answer].classList.add('ok');after(false,'⏱ Süre doldu! '+(q.type==='order'?'Doğru sıra: '+q.answerOrder.join(' → ')+'. ':''))}}},250)}
+  if(quiz.timed){const lim=(q.type==='order'?30:20)*1000,t0=Date.now();
+    // süre: sayı + yeşilden kırmızıya dönen çubuk; son 5 sn yanıp söner
+    const bi=h('i',{style:'width:100%;transition:width .1s linear'}),num=h('b',null,Math.round(lim/1000)+' sn');const tb=h('div',{class:'qtime'},h('div',{class:'bar'},bi),num);card.insertBefore(tb,card.children[1]);qTimeEl=tb;
+    if(document.documentElement.classList.contains('tv')){const nb=document.querySelector('nav.tabbar');if(nb)tb.style.top=nb.offsetHeight+'px'}
+    const paint=left=>{const f=left/lim,hue=Math.round(125*f),col=`hsl(${hue},68%,${42+Math.round(6*(1-Math.abs(f-.5)*2))}%)`;bi.style.width=(100*f)+'%';bi.style.background=col;num.style.color=DARKQ()?col:`hsl(${hue},75%,${hue>35&&hue<95?30:36}%)`;num.textContent=Math.ceil(left/1000)+' sn';tb.classList.toggle('blink',left>0&&left<=5000)};paint(lim);
+    qTimer=setInterval(()=>{const left=Math.max(0,lim-(Date.now()-t0));paint(left);
+      if(left<=0){clearQT();if(!answered){const ob=card.querySelectorAll('.opts .opt');if(q.type!=='order'&&ob[q.answer])ob[q.answer].classList.add('ok');after(false,'⏱ Süre doldu! '+(q.type==='order'?'Doğru sıra: '+q.answerOrder.join(' → ')+'. ':''))}}},100)}
 }
 function drawEnd(){
   quiz.done=true;const v=$('v-test');v.innerHTML='';const p=Math.round(100*quiz.score/quiz.qs.length);
