@@ -1,0 +1,20 @@
+// Piyano Defteri: her şey cihazda saklanır, internetsiz ve sahnede zayıf bağlantıda beklemeden açılır.
+// Uygulama değişince SURUM'u artır: yeni sürüm arka planda iner, bir sonraki açılışta görünür.
+const SURUM = "piyano-defteri-v1";
+const DOSYA = ["./", "font.css", "font/bodoni-moda-latin-500-normal.woff2", "font/bodoni-moda-latin-700-italic.woff2", "font/bodoni-moda-latin-700-normal.woff2", "font/bodoni-moda-latin-ext-500-normal.woff2", "font/bodoni-moda-latin-ext-700-italic.woff2", "font/bodoni-moda-latin-ext-700-normal.woff2", "font/karla-latin-400-normal.woff2", "font/karla-latin-600-normal.woff2", "font/karla-latin-700-normal.woff2", "font/karla-latin-ext-400-normal.woff2", "font/karla-latin-ext-600-normal.woff2", "font/karla-latin-ext-700-normal.woff2", "font/noto-music-music-400-normal.woff2", "icon-180.png", "icon-192.png", "icon-512.png", "icon-64.png", "index.html", "manifest.webmanifest"];
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(SURUM).then(c => c.addAll(DOSYA.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("piyano-defteri-") && x !== SURUM).map(x => caches.delete(x)))).then(() => self.clients.claim()));
+});
+self.addEventListener("fetch", e => {
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(caches.open(SURUM).then(async c => {
+    const hit = await c.match(e.request.mode === "navigate" ? "index.html" : e.request, { ignoreSearch: true });
+    if (hit) return hit;
+    const r = await fetch(e.request);
+    if (r.ok) c.put(e.request, r.clone());
+    return r;
+  }));
+});

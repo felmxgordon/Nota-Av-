@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Backline</title>
+<meta name="description" content="Gitar ve bas için amfi, kabin ve pedalboard uygulaması">
+<meta name="theme-color" content="#17191d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Backline">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-64.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="font.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<header class="ust">
+  <button id="onc" class="yan" aria-label="Önceki preset"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button id="tonad" aria-haspopup="dialog"><b id="adi">Backline</b><span id="altadi">Guitar &amp; bass rig</span></button>
+  <button id="son" class="yan" aria-label="Sonraki preset"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button id="kaydet" class="yan" aria-label="Preset'i kaydet"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg><i id="kirli" hidden></i></button>
+  <button id="guc" aria-label="Sesi aç"><svg viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
+</header>
+<div class="olcer" aria-hidden="true"><span>In</span><div class="cu"><i id="og"></i></div><span>Out</span><div class="cu"><i id="oc"></i></div><span id="durum">Audio off</span></div>
+<main>
+  <section id="v-tezgah" class="gor">
+    <div class="sahneler" id="sahneler"></div>
+    <div class="iplik" id="iplik"></div>
+    <div id="duzen"></div>
+  </section>
+  <section id="v-sahne" class="gor" hidden></section>
+  <section id="v-dongu" class="gor" hidden></section>
+  <section id="v-akort" class="gor" hidden></section>
+  <section id="v-arac" class="gor" hidden></section>
+</main>
+<nav id="nav">
+  <button data-v="tezgah" class="sec"><svg viewBox="0 0 24 24"><path d="M2 12h4M10 12h4M18 12h4"/><path d="M6 8h4v8H6zM14 8h4v8h-4z"/></svg>Rig</button>
+  <button data-v="sahne"><svg viewBox="0 0 24 24"><path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"/></svg>Scenes</button>
+  <button data-v="dongu"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg>Looper</button>
+  <button data-v="akort"><svg viewBox="0 0 24 24"><path d="M8 3v8a4 4 0 0 0 8 0V3M12 15v6"/></svg>Tuner</button>
+  <button data-v="arac"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Tools</button>
+</nav>
+<div id="perde" hidden><div id="yaprak" tabindex="-1" role="dialog" aria-labelledby="yad" aria-modal="true"><div class="yb"><h2 id="yad"></h2><button id="ykap" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="yic"></div></div></div>
+<div id="bildir" role="status" aria-live="polite"></div>
+<input type="file" id="dosya" hidden>
+<script src="js/bloklar.js"></script>
+<script src="js/tonlar.js"></script>
+<script src="js/nam.js"></script>
+<script src="js/cab.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/akort.js"></script>
+<script src="js/depo.js"></script>
+<script src="js/ses.js"></script>
+<script src="js/motor-wasm.js"></script>
+<script src="js/uygulama.js"></script>
+<script src="js/gorunumler.js"></script>
+<script src="js/baslat.js"></script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {}));</script>
+</body>
+</html>

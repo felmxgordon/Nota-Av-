@@ -1,0 +1,658 @@
+<!doctype html><html lang="tr"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Bas Tab Atölyesi</title>
+<meta name="description" content="Ses dosyasından bas partisini çıkarıp akan tab olarak gösteren pratik aracı">
+<meta name="theme-color" content="#15110e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Bas Tab">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-64.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="font.css">
+<style>
+/* Layout: one tool column; the scrolling tab staff is the hero; a fixed transport strip at the bottom like a practice amp's control panel */
+:root{
+  --bg:#E9ECEF; --surface:#FBFBFA; --ink:#181B21; --muted:#5A6170; --line:#C5CBD3;
+  --brass:#9A6510; --brass-ink:#FFF8EC; --brass-soft:#F1DFBC; --wood:#3B2B22; --fret:#C9CDD3;
+  --inlay:#E8DCC6; --string:#8C939E; --warn:#B4532A;
+  --f-display:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;
+  --f-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#15110E; --surface:#1F1915; --ink:#EEE7DE; --muted:#A79C90; --line:#3B322B;
+  --brass:#E2A94B; --brass-ink:#1A1208; --brass-soft:#3B2D18; --wood:#2B1E17; --fret:#9A9DA2;
+  --inlay:#CDBFA6; --string:#857B70; --warn:#E58059; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#15110E; --surface:#1F1915; --ink:#EEE7DE; --muted:#A79C90; --line:#3B322B;
+  --brass:#E2A94B; --brass-ink:#1A1208; --brass-soft:#3B2D18; --wood:#2B1E17; --fret:#9A9DA2;
+  --inlay:#CDBFA6; --string:#857B70; --warn:#E58059; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;padding-inline:16px}
+.wrap{max-width:920px;margin:0 auto;padding-block:20px 150px;display:flex;flex-direction:column;gap:16px}
+header h1{font-family:var(--f-display);font-weight:800;font-size:clamp(34px,8vw,52px);line-height:.95;letter-spacing:.01em;text-transform:uppercase;margin:0;text-wrap:balance}
+header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.label{font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+input[type=text],select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:9px 10px;width:100%;min-width:0}
+input[type=range]{width:100%;accent-color:var(--brass)}
+button,.btn{font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:9px 13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:hover,.btn:hover{border-color:var(--brass)}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,.drop:focus-within{outline:2px solid var(--brass);outline-offset:2px}
+.btn-primary{background:var(--brass);color:var(--brass-ink);border-color:var(--brass)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;padding:9px 16px;font-family:var(--f-mono)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--brass);color:var(--brass-ink)}
+.drop{border:1.5px dashed var(--line);border-radius:9px;padding:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;cursor:pointer}
+.drop.over{border-color:var(--brass);background:var(--brass-soft)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.drop strong{display:block}
+.hint{color:var(--muted);font-size:13px;margin:0}
+.src{font-family:var(--f-mono);font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.src b{color:var(--ink);font-weight:700}
+.prog{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--brass);transition:width .15s}
+
+/* now-playing */
+.now{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:14px;align-items:center}
+@media (max-width:620px){.now{grid-template-columns:1fr}}
+.big{font-family:var(--f-display);font-weight:800;font-size:46px;line-height:1;letter-spacing:.01em}
+.pos{font-family:var(--f-mono);font-size:14px}
+.pos .sub{color:var(--muted)}
+.next{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+canvas{display:block;width:100%;touch-action:pan-y}
+#fb{border-radius:6px}
+#tab{cursor:grab;border-radius:6px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:18px;height:14px;border-radius:4px;border:1.5px solid var(--ink);display:inline-block}
+.sw.act{background:var(--brass);border-color:var(--brass)}
+.sw.oct{border-style:dashed;border-color:var(--warn)}
+.edit{border:1px solid var(--brass);border-radius:9px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--brass-soft)}
+.edit .pos{font-size:15px}
+pre{font-family:var(--f-mono);font-size:12.5px;line-height:1.35;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:12px;margin:0;overflow-x:auto;white-space:pre}
+.notice{border-left:3px solid var(--brass);padding:2px 0 2px 12px;color:var(--muted);font-size:13.5px;margin:0}
+.notice b{color:var(--ink)}
+
+/* transport */
+.transport{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));z-index:5}
+.transport .in{max-width:920px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.play{width:52px;height:52px;border-radius:50%;justify-content:center;padding:0;background:var(--brass);color:var(--brass-ink);border-color:var(--brass);flex:none}
+.play svg{width:22px;height:22px}
+.tcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.time{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;gap:8px}
+.time b{color:var(--ink);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+@media (prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Bas Tab Atölyesi</h1>
+    <p>Şarkının sesini yükle, bas partisi notaya ve taba dönüşsün. Şarkı çalarken tab akar; 4, 5 veya 6 telli basına göre yeniden dizilir.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="srcTitle">
+    <div class="label" id="srcTitle">Şarkı</div>
+    <div class="field">
+      <label class="hint" for="yt">YouTube linki (referans; videoyu açmak için)</label>
+      <div class="row" style="flex-wrap:nowrap">
+        <input type="text" id="yt" placeholder="https://www.youtube.com/watch?v=…" inputmode="url" autocomplete="off">
+        <a class="btn" id="ytOpen" href="#" target="_blank" rel="noopener" hidden>Aç</a>
+      </div>
+    </div>
+    <label class="drop" id="drop" for="file">
+      <input type="file" id="file" accept="audio/*,video/mp4,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.webm">
+      <span><strong>Ses dosyası yükle</strong><span class="hint">MP3, M4A, WAV, FLAC… Tab bu dosyadan çıkarılır ve onunla senkron çalar.</span></span>
+      <span class="btn btn-primary">Dosya seç</span>
+    </label>
+    <div class="src" id="srcName"></div>
+    <div class="prog" id="prog" hidden><i id="progBar"></i></div>
+    <p class="notice"><b>Neden dosya?</b> Bu sayfa YouTube'un sesine teknik olarak erişemez. Sahip olduğun ses dosyasını (satın aldığın parça, kendi kaydın, derste verilen dosya) yükle.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="instTitle">
+    <div class="label" id="instTitle">Enstrüman</div>
+    <div class="grid2">
+      <div class="field">
+        <span class="hint">Tel sayısı</span>
+        <div class="seg" role="group" aria-label="Tel sayısı">
+          <button type="button" data-n="4" aria-pressed="true">4 tel</button>
+          <button type="button" data-n="5" aria-pressed="false">5 tel</button>
+          <button type="button" data-n="6" aria-pressed="false">6 tel</button>
+        </div>
+      </div>
+      <div class="field"><label class="hint" for="tuning">Akort</label><select id="tuning"></select></div>
+      <div class="field"><label class="hint" for="maxFret">Sap uzunluğu</label>
+        <select id="maxFret"><option value="20">20 perde</option><option value="21">21 perde</option><option value="22">22 perde</option><option value="24" selected>24 perde</option></select></div>
+      <div class="field"><label class="hint" for="sens">Nota hassasiyeti <span id="sensVal"></span></label>
+        <input type="range" id="sens" min="0" max="1" step="0.05" value="0.5">
+        <span class="hint">Eksik nota varsa artır, fazla/yanlış nota varsa azalt. Elle düzeltmeleri sıfırlar.</span></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="tabTitle">
+    <div class="row" style="justify-content:space-between">
+      <div class="label" id="tabTitle">Tab</div>
+      <div class="row" style="gap:8px">
+        <label class="hint" for="bpm">BPM</label>
+        <input type="text" id="bpm" inputmode="decimal" style="width:70px;padding:6px 8px">
+        <label class="hint" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="beats" checked> Ölçü çizgileri</label>
+      </div>
+    </div>
+    <div class="now">
+      <div>
+        <div class="big" id="curNote">–</div>
+        <div class="pos" id="curPos"><span class="sub">Çalmayı başlat</span></div>
+        <div class="next" id="nextPos"></div>
+      </div>
+      <canvas id="fb" height="120" aria-label="Sap üzerinde şu anki pozisyon"></canvas>
+    </div>
+    <canvas id="tab" aria-label="Akan bas tabı. Sürükleyerek ileri geri sar, notaya dokunarak düzelt."></canvas>
+    <div class="legend">
+      <span><i class="sw act"></i>Şu an çalan</span>
+      <span><i class="sw oct"></i>Kapsam dışı: oktav kaydırıldı</span>
+      <span>Sürükle: sar · Notaya dokun: düzelt</span>
+    </div>
+    <div class="edit" id="edit" hidden>
+      <div class="pos" id="editInfo"></div>
+      <div class="row">
+        <button type="button" id="eDown">Yarım ton −</button>
+        <button type="button" id="eUp">Yarım ton +</button>
+        <button type="button" id="eAlt">Başka tel</button>
+        <button type="button" id="eDel">Sil</button>
+        <button type="button" id="eClose">Kapat</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label class="hint" for="speed">Hız</label>
+        <select id="speed"><option value="0.5">%50</option><option value="0.6">%60</option><option value="0.75">%75</option><option value="0.9">%90</option><option value="1" selected>%100</option></select></div>
+      <div class="field"><label class="hint" for="mode">Ses</label>
+        <select id="mode"><option value="orig">Orijinal</option><option value="boost">Bas öne çıkarılmış</option><option value="bass">Sadece bas bölgesi</option></select></div>
+      <div class="field"><label class="hint" for="zoom">Yakınlaştırma</label><input type="range" id="zoom" min="60" max="320" step="10" value="150"></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="txtTitle">
+    <div class="row" style="justify-content:space-between">
+      <div class="label" id="txtTitle">Metin tab</div>
+      <button type="button" id="copy">Kopyala</button>
+    </div>
+    <pre id="ascii"></pre>
+    <p class="hint">Otomatik çıkarım; davul ve gitarın yoğun olduğu yerlerde hata yapabilir. Kulağınla kontrol edip notaya dokunarak düzelt.</p>
+  </section>
+</div>
+
+<div class="transport">
+  <div class="in">
+    <button type="button" class="play" id="play" aria-label="Çal"><svg viewBox="0 0 24 24" id="playIco"><path fill="currentColor" d="M7 4.5v15l13-7.5z"/></svg></button>
+    <button type="button" id="back" aria-label="5 saniye geri">−5 sn</button>
+    <div class="tcol">
+      <input type="range" id="seek" min="0" max="100" step="0.01" value="0" aria-label="Konum">
+      <div class="time"><b id="songT">Örnek bas hattı</b><span id="timeT">0:00 / 0:00</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/*CORE-START*/
+function pitchTrackSync(x, SR, onChunk){
+  const hop=Math.max(1,Math.round(SR*0.01));
+  const W=Math.round(SR*0.05);
+  const tauMin=Math.max(2,Math.floor(SR/420)), tauMax=Math.ceil(SR/27);
+  const n=Math.max(0,Math.floor((x.length-W-tauMax-2)/hop));
+  const f0=new Float32Array(n), ap=new Float32Array(n).fill(1), rms=new Float32Array(n);
+  const d=new Float64Array(tauMax+2);
+  let i=0;
+  function step(limit){
+    const end=Math.min(n,i+limit);
+    for(;i<end;i++){
+      const t=i*hop;
+      let e=0; for(let j=0;j<W;j++){const v=x[t+j]; e+=v*v;}
+      rms[i]=Math.sqrt(e/W);
+      if(rms[i]<1e-6){f0[i]=0;continue;}
+      let run=0; d[0]=1;
+      for(let tau=1;tau<=tauMax+1;tau++){
+        let s=0; for(let j=0;j<W;j++){const df=x[t+j]-x[t+j+tau]; s+=df*df;}
+        run+=s; d[tau]=run>0? s*tau/run : 1;
+      }
+      let sel=-1;
+      for(let tau=tauMin;tau<=tauMax;tau++){
+        if(d[tau]<0.2){ while(tau+1<=tauMax && d[tau+1]<d[tau]) tau++; sel=tau; break; }
+      }
+      if(sel<0){ let bv=1e9; for(let tau=tauMin;tau<=tauMax;tau++) if(d[tau]<bv){bv=d[tau];sel=tau;} }
+      let tt=sel;
+      const a=d[sel-1], b=d[sel], c=d[sel+1], den=a-2*b+c;
+      if(Math.abs(den)>1e-12){ const off=0.5*(a-c)/den; if(Math.abs(off)<1) tt=sel+off; }
+      f0[i]=SR/tt; ap[i]=d[sel];
+    }
+    return i>=n;
+  }
+  return {n, step, get i(){return i}, result:{f0,ap,rms,hop,SR,W}};
+}
+
+function median(arr){ const s=arr.slice().sort((a,b)=>a-b); return s[s.length>>1]; }
+
+function segment(fr, sens){
+  const {f0,ap,rms,hop,SR,W}=fr; const n=rms.length; const dt=hop/SR;
+  const tOf=i=>(i*hop+W/2)/SR;
+  if(!n) return [];
+  const sorted=Float32Array.from(rms).sort(); const p95=sorted[Math.floor((n-1)*0.95)]||0;
+  const eThr=p95*(0.22-0.18*sens), apThr=0.18+0.22*sens;
+  const m=new Array(n).fill(NaN);
+  for(let i=0;i<n;i++) if(rms[i]>eThr && ap[i]<apThr && f0[i]>27 && f0[i]<420) m[i]=12*Math.log2(f0[i]/440)+69;
+  // octave-error fix against local context
+  const m2=m.slice();
+  for(let i=0;i<n;i++){ if(isNaN(m[i])) continue; const ctx=[];
+    for(let k=Math.max(0,i-6);k<=Math.min(n-1,i+6);k++) if(k!==i && !isNaN(m[k])) ctx.push(m[k]);
+    if(ctx.length<4) continue; const md=median(ctx), df=m[i]-md;
+    if(Math.abs(df-12)<0.8) m2[i]=m[i]-12; else if(Math.abs(df+12)<0.8) m2[i]=m[i]+12; }
+  // 3-point median
+  const v=m2.slice();
+  for(let i=1;i<n-1;i++){ const tr=[m2[i-1],m2[i],m2[i+1]]; if(tr.every(z=>!isNaN(z))) v[i]=median(tr); }
+  const notes=[]; let cur=null;
+  const close=(endEx)=>{ if(!cur) return; const dur=(endEx-cur.s)*dt;
+    if(dur>=0.06 && cur.vals.length>=3) notes.push({t:tOf(cur.s)-dt/2, d:dur, midi:Math.round(median(cur.vals)), force:null});
+    cur=null; };
+  const start=(i,vals)=>{ cur={s:i,vals:vals.slice(),ref:median(vals),peak:rms[i],miss:0,pend:0,last:vals[vals.length-1]}; };
+  for(let i=0;i<n;i++){
+    const x=v[i];
+    if(isNaN(x)){ if(cur){ cur.miss++; if(cur.miss>=2) close(i-1); } continue; }
+    if(!cur){ start(i,[x]); continue; }
+    cur.miss=0;
+    const age=i-cur.s;
+    if(rms[i]<0.1*cur.peak){ close(i); continue; }
+    if(Math.abs(x-cur.ref)>0.6){
+      cur.pend++;
+      if(cur.pend>=2){ const prev=cur.last; close(i-1); start(i-1,[prev,x]); }
+      else cur.last=x;
+      continue;
+    }
+    cur.pend=0;
+    const onset= age>=5 && i>=2 && rms[i]>1.3*rms[i-2] && rms[i-2]<0.7*cur.peak;
+    if(onset){ close(i); start(i,[x]); continue; }
+    cur.vals.push(x); cur.last=x; if(cur.vals.length<=6) cur.ref=median(cur.vals);
+    if(rms[i]>cur.peak) cur.peak=rms[i];
+  }
+  close(n);
+  return notes;
+}
+
+function estimateTempo(notes){
+  if(notes.length<8) return {bpm:0,phase:0};
+  let best={s:-1,bpm:0,phase:0};
+  for(let bpm=60;bpm<=180;bpm+=0.5){
+    const P=60/bpm; let r1=0,i1=0,r2=0,i2=0;
+    for(const nt of notes){ const th=2*Math.PI*nt.t/P; r1+=Math.cos(th); i1+=Math.sin(th); r2+=Math.cos(2*th); i2+=Math.sin(2*th); }
+    const N=notes.length, h1=Math.hypot(r1,i1)/N, h2=Math.hypot(r2,i2)/N;
+    const prior=Math.exp(-0.5*Math.pow(Math.log2(bpm/110)/0.6,2));
+    const s=(h1+0.8*h2)*prior;
+    if(s>best.s){ let ph=Math.atan2(i1,r1); if(h1<0.3) ph=Math.atan2(i2,r2)/2;
+      let phase=((ph/(2*Math.PI))*P)%P; if(phase<0) phase+=P; best={s,bpm,phase}; }
+  }
+  return {bpm:best.bpm,phase:best.phase};
+}
+
+function candidates(midi, tuning, maxFret, force){
+  const out=[];
+  for(let s=0;s<tuning.length;s++){ const f=midi-tuning[s]; if(f>=0 && f<=maxFret) out.push({s,f}); }
+  if(force!=null){ const c=out.filter(o=>o.s===force); if(c.length) return c; }
+  return out;
+}
+function mapToTab(notes, tuning, maxFret){
+  const lo=tuning[0], hi=tuning[tuning.length-1]+maxFret;
+  const items=notes.map(nt=>{ let m=nt.midi, shift=0; while(m<lo){m+=12;shift+=12;} while(m>hi){m-=12;shift-=12;}
+    return {m,shift,c:candidates(m,tuning,maxFret,nt.force)}; });
+  const unary=c=> c.f*0.04 + (c.f>12?0.35:0) + (c.f>17?0.4:0) + (c.f===0?-0.05:0);
+  const trans=(a,b,gap)=>{ let k;
+    if(a.f===0||b.f===0) k=0.25+0.08*Math.abs(a.s-b.s);
+    else { const d=Math.abs(a.f-b.f); k=d<=4? d*0.22 : 0.9+(d-4)*0.55; k+=0.12*Math.abs(a.s-b.s); }
+    return gap>0.9? k*0.3 : k; };
+  const cost=[], back=[];
+  items.forEach((it,i)=>{
+    cost[i]=[]; back[i]=[];
+    it.c.forEach((c,j)=>{
+      if(i===0){ cost[i][j]=unary(c); back[i][j]=-1; return; }
+      const gap=notes[i].t-(notes[i-1].t+notes[i-1].d);
+      let bv=Infinity,bj=-1;
+      items[i-1].c.forEach((p,k)=>{ const v=cost[i-1][k]+trans(p,c,gap); if(v<bv){bv=v;bj=k;} });
+      cost[i][j]=bv+unary(c); back[i][j]=bj;
+    });
+  });
+  const res=new Array(items.length);
+  let j=-1;
+  for(let i=items.length-1;i>=0;i--){
+    if(j<0){ let bv=Infinity; cost[i].forEach((v,k)=>{ if(v<bv){bv=v;j=k;} }); }
+    const c=items[i].c[j]; res[i]={s:c.s,f:c.f,m:items[i].m,shift:items[i].shift};
+    j=back[i][j];
+  }
+  return res;
+}
+/*CORE-END*/
+
+/* ---------- app ---------- */
+const $=s=>document.querySelector(s);
+const TUNINGS={
+  4:[{id:'std4',name:'Standart · E A D G',n:[28,33,38,43]},{id:'dropd4',name:'Drop D · D A D G',n:[26,33,38,43]},{id:'half4',name:'Yarım ton pes · Eb Ab Db Gb',n:[27,32,37,42]},{id:'bead4',name:'BEAD · B E A D',n:[23,28,33,38]}],
+  5:[{id:'std5',name:'Standart · B E A D G',n:[23,28,33,38,43]},{id:'high5',name:'Tiz C · E A D G C',n:[28,33,38,43,48]},{id:'half5',name:'Yarım ton pes · Bb Eb Ab Db Gb',n:[22,27,32,37,42]}],
+  6:[{id:'std6',name:'Standart · B E A D G C',n:[23,28,33,38,43,48]},{id:'half6',name:'Yarım ton pes · Bb Eb Ab Db Gb Cb',n:[22,27,32,37,42,47]}]
+};
+const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'], FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const nName=m=>SH[((m%12)+12)%12]+(Math.floor(m/12)-1);
+const sName=m=>FL[((m%12)+12)%12];
+const fmt=t=>{ t=Math.max(0,t||0); const m=Math.floor(t/60), s=Math.floor(t%60); return m+':'+String(s).padStart(2,'0'); };
+
+const S={frames:null,notes:[],tab:[],bpm:0,phase:0,beats:true,inst:4,tuningId:'std4',maxFret:24,sens:0.5,pps:150,name:'Örnek bas hattı',duration:0,sel:-1,busy:false};
+function load(){ try{ const o=JSON.parse(localStorage.getItem('bastab')||'{}'); Object.assign(S,{inst:o.inst||4,tuningId:o.tuningId||'std4',maxFret:o.maxFret||24,sens:o.sens??0.5,pps:o.pps||150,beats:o.beats??true}); $('#yt').value=o.yt||''; }catch(e){} }
+function save(){ try{ localStorage.setItem('bastab',JSON.stringify({inst:S.inst,tuningId:S.tuningId,maxFret:S.maxFret,sens:S.sens,pps:S.pps,beats:S.beats,yt:$('#yt').value})); }catch(e){} }
+const tuning=()=> (TUNINGS[S.inst].find(t=>t.id===S.tuningId)||TUNINGS[S.inst][0]).n;
+
+/* theme colors for canvas */
+let C={};
+function readColors(){ const cs=getComputedStyle(document.documentElement);
+  ['bg','surface','ink','muted','line','brass','brass-ink','brass-soft','wood','fret','inlay','string','warn'].forEach(k=>C[k]=cs.getPropertyValue('--'+k).trim()); dirty=true; }
+try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readColors); }catch(e){}
+new MutationObserver(readColors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* audio */
+const audio=new Audio(); audio.preload='auto';
+let AC=null, graph=null, objURL=null;
+const getAC=()=>{ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); return AC; };
+function applyMode(){
+  const mode=$('#mode').value;
+  if(mode!=='orig' && !graph){ try{ const ac=getAC(); const src=ac.createMediaElementSource(audio);
+      const shelf=ac.createBiquadFilter(); shelf.type='lowshelf'; shelf.frequency.value=220;
+      const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=20000;
+      src.connect(shelf).connect(lp).connect(ac.destination); graph={shelf,lp}; }catch(e){ graph=false; } }
+  if(!graph) return;
+  graph.shelf.gain.value= mode==='orig'?0: 9;
+  graph.lp.frequency.value= mode==='bass'?300:20000;
+}
+function setAudioBlob(blob){ if(objURL) URL.revokeObjectURL(objURL); objURL=URL.createObjectURL(blob); audio.src=objURL; audio.load(); }
+
+/* progress */
+function progress(p,label){ const el=$('#prog'); if(p==null){el.hidden=true;return;} el.hidden=false; $('#progBar').style.width=Math.round(p*100)+'%'; if(label) $('#srcName').innerHTML=label; }
+
+async function bassSignal(buffer){
+  let out=null,R=0;
+  for(const r of [4000,8000,22050,44100]){
+    try{ const len=Math.ceil(buffer.duration*r); const oc=new OfflineAudioContext(1,len,r);
+      const src=oc.createBufferSource(); src.buffer=buffer;
+      const hp=oc.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=28;
+      const l1=oc.createBiquadFilter(); l1.type='lowpass'; l1.frequency.value=330; l1.Q.value=0.6;
+      const l2=oc.createBiquadFilter(); l2.type='lowpass'; l2.frequency.value=330; l2.Q.value=0.6;
+      src.connect(hp); hp.connect(l1); l1.connect(l2); l2.connect(oc.destination); src.start();
+      out=(await oc.startRendering()).getChannelData(0); R=r; break; }catch(e){}
+  }
+  if(!out) throw new Error('render');
+  const k=Math.max(1,Math.round(R/4000)); if(k===1) return {x:out,SR:R};
+  const n=Math.floor(out.length/k), y=new Float32Array(n);
+  for(let i=0;i<n;i++){ let s=0; for(let j=0;j<k;j++) s+=out[i*k+j]; y[i]=s/k; }
+  return {x:y,SR:R/k};
+}
+
+async function analyze(buffer,name){
+  S.busy=true; S.duration=buffer.duration; S.name=name; $('#songT').textContent=name;
+  progress(0.02,'<b>'+esc(name)+'</b> · bas bölgesi ayrıştırılıyor…');
+  await tick();
+  const {x,SR}=await bassSignal(buffer);
+  const pt=pitchTrackSync(x,SR);
+  while(!pt.step(Math.max(50,Math.round(SR*0.01*4)))){ progress(0.05+0.93*pt.i/pt.n,'<b>'+esc(name)+'</b> · notalar çıkarılıyor %'+Math.round(100*pt.i/pt.n)); await tick(); }
+  S.frames=pt.result;
+  resegment(true);
+  progress(null);
+  S.busy=false;
+}
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function resegment(newTempo){
+  if(!S.frames) return;
+  S.notes=segment(S.frames,S.sens); S.sel=-1; $('#edit').hidden=true;
+  if(newTempo){ const t=estimateTempo(S.notes); S.bpm=t.bpm; S.phase=t.phase; $('#bpm').value=S.bpm?String(S.bpm):''; }
+  remap();
+  $('#srcName').innerHTML='<b>'+esc(S.name)+'</b> · '+S.notes.length+' nota · '+fmt(S.duration)+(S.bpm?' · ~'+S.bpm+' BPM':'')+(S.notes.length?'':' · Bas notası bulunamadı; hassasiyeti artır.');
+}
+function remap(){ S.tab=mapToTab(S.notes,tuning(),S.maxFret); buildAscii(); dirty=true; updateEdit(); }
+
+/* demo: an original groove in E minor, synthesized here */
+async function makeDemo(){
+  const bpm=100,b=60/bpm;
+  const pats=[[28,28,40,28,31,33,[35,2]],[36,36,43,36,38,40,[43,2]],[38,38,45,38,42,43,[45,2]],[35,35,47,35,33,31,[30,2]]];
+  const seq=[]; let t=0.4;
+  for(let rep=0;rep<2;rep++) for(const p of pats) for(const it of p){ const [m,len]=Array.isArray(it)?it:[it,1]; seq.push([m,t,len*b/2]); t+=len*b/2; }
+  seq.push([23,t,b*2]); t+=b*2;
+  const SR=22050, oc=new OfflineAudioContext(1,Math.ceil((t+0.8)*SR),SR);
+  const master=oc.createGain(); master.gain.value=0.5; master.connect(oc.destination);
+  for(const [m,st,len] of seq){
+    const o=oc.createOscillator(); o.type='sawtooth'; o.frequency.value=440*Math.pow(2,(m-69)/12);
+    const f=oc.createBiquadFilter(); f.type='lowpass'; f.frequency.value=650; f.Q.value=0.8;
+    const g1=oc.createGain(); g1.gain.setValueAtTime(0,st); g1.gain.linearRampToValueAtTime(0.9,st+0.006); g1.gain.setTargetAtTime(0.35,st+0.006,0.18);
+    const g2=oc.createGain(); const end=st+len*0.86; g2.gain.setValueAtTime(1,end); g2.gain.linearRampToValueAtTime(0,end+0.03);
+    o.connect(f); f.connect(g1); g1.connect(g2); g2.connect(master); o.start(st); o.stop(end+0.05);
+  }
+  const nb=oc.createBuffer(1,Math.round(SR*0.05),SR), nd=nb.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i]=(Math.random()*2-1)*Math.exp(-i/(SR*0.012));
+  for(let h=0.4;h<t;h+=b/2){ const s=oc.createBufferSource(); s.buffer=nb; const hp=oc.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=7000; const g=oc.createGain(); g.gain.value=0.25; s.connect(hp); hp.connect(g); g.connect(master); s.start(h); }
+  return await oc.startRendering();
+}
+function wavBlob(buf){
+  const d=buf.getChannelData(0), n=d.length, ab=new ArrayBuffer(44+n*2), v=new DataView(ab), SR=buf.sampleRate;
+  const w=(o,s)=>{for(let i=0;i<s.length;i++) v.setUint8(o+i,s.charCodeAt(i));};
+  w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,SR,true); v.setUint32(28,SR*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){ const s=Math.max(-1,Math.min(1,d[i])); v.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true); }
+  return new Blob([ab],{type:'audio/wav'});
+}
+
+/* file input */
+async function handleFile(file){
+  if(!file||S.busy) return;
+  audio.pause();
+  progress(0.01,'<b>'+esc(file.name)+'</b> · dosya okunuyor…');
+  try{
+    const ab=await file.arrayBuffer();
+    const buf=await new Promise((res,rej)=>{ const p=getAC().decodeAudioData(ab.slice(0),res,rej); if(p&&p.then) p.then(res,rej); });
+    setAudioBlob(file);
+    await analyze(buf,file.name.replace(/\.[^.]+$/,''));
+  }catch(e){ S.busy=false; progress(null); $('#srcName').innerHTML='<b>'+esc(file.name)+'</b> açılamadı. Bu tarayıcı bu biçimi çözemiyor olabilir; MP3, M4A veya WAV dene.'; }
+}
+$('#file').addEventListener('change',e=>{ handleFile(e.target.files[0]); e.target.value=''; });
+const drop=$('#drop');
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>handleFile(e.dataTransfer.files[0]));
+
+/* youtube link */
+function ytId(u){ const m=String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})/); return m?m[1]:null; }
+function updYt(){ const id=ytId($('#yt').value); const a=$('#ytOpen'); if(id){ a.href='https://www.youtube.com/watch?v='+id; a.hidden=false; } else a.hidden=true; save(); }
+$('#yt').addEventListener('input',updYt);
+
+/* instrument controls */
+function fillTunings(){ const sel=$('#tuning'); sel.innerHTML=''; TUNINGS[S.inst].forEach(t=>{ const o=document.createElement('option'); o.value=t.id; o.textContent=t.name; sel.appendChild(o); });
+  if(!TUNINGS[S.inst].some(t=>t.id===S.tuningId)) S.tuningId=TUNINGS[S.inst][0].id; sel.value=S.tuningId;
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.n===S.inst))); }
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{ S.inst=+b.dataset.n; S.notes.forEach(n=>n.force=null); fillTunings(); remap(); save(); }));
+$('#tuning').addEventListener('change',e=>{ S.tuningId=e.target.value; S.notes.forEach(n=>n.force=null); remap(); save(); });
+$('#maxFret').addEventListener('change',e=>{ S.maxFret=+e.target.value; remap(); save(); });
+let sensT=null;
+$('#sens').addEventListener('input',e=>{ S.sens=+e.target.value; $('#sensVal').textContent='%'+Math.round(S.sens*100); clearTimeout(sensT); sensT=setTimeout(()=>{resegment(false);save();},120); });
+$('#zoom').addEventListener('input',e=>{ S.pps=+e.target.value; dirty=true; save(); });
+$('#bpm').addEventListener('change',e=>{ const v=parseFloat(String(e.target.value).replace(',','.')); if(v>=30&&v<=300){ S.bpm=v; } else if(!e.target.value) S.bpm=0; e.target.value=S.bpm||''; buildAscii(); dirty=true; });
+$('#beats').addEventListener('change',e=>{ S.beats=e.target.checked; dirty=true; save(); });
+$('#speed').addEventListener('change',e=>{ audio.playbackRate=+e.target.value; try{audio.preservesPitch=true;}catch(x){} });
+$('#mode').addEventListener('change',applyMode);
+
+/* transport */
+const ICON_PLAY='<path fill="currentColor" d="M7 4.5v15l13-7.5z"/>', ICON_PAUSE='<path fill="currentColor" d="M6 4.5h4.2v15H6zm7.8 0H18v15h-4.2z"/>';
+$('#play').addEventListener('click',async()=>{
+  if(audio.paused){ try{ if(AC&&AC.state!=='running') await AC.resume(); audio.playbackRate=+$('#speed').value; await audio.play(); }catch(e){} }
+  else audio.pause();
+});
+audio.addEventListener('play',()=>{ $('#playIco').innerHTML=ICON_PAUSE; $('#play').setAttribute('aria-label','Duraklat'); });
+audio.addEventListener('pause',()=>{ $('#playIco').innerHTML=ICON_PLAY; $('#play').setAttribute('aria-label','Çal'); });
+$('#back').addEventListener('click',()=>{ audio.currentTime=Math.max(0,audio.currentTime-5); dirty=true; });
+$('#seek').addEventListener('input',e=>{ const d=audio.duration||S.duration; if(d) audio.currentTime=d*e.target.value/100; dirty=true; });
+
+/* ---------- drawing ---------- */
+const tabCv=$('#tab'), fbCv=$('#fb');
+let dirty=true, lastT=-1;
+const PLAYX=0.28, GUT=34, GAP=28, TOP=30;
+function fit(cv,h){ const dpr=window.devicePixelRatio||1, w=cv.clientWidth; if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); cv.style.height=h+'px'; } const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); return {ctx,w,h}; }
+function rr(ctx,x,y,w,h,r){ ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(x,y,w,h,r); else ctx.rect(x,y,w,h); }
+function activeIndex(now){ for(let i=0;i<S.notes.length;i++){ const n=S.notes[i]; if(n.t>now) return -1; if(now<n.t+n.d) return i; } return -1; }
+function nextIndex(now){ for(let i=0;i<S.notes.length;i++) if(S.notes[i].t>now) return i; return -1; }
+
+function drawTab(now){
+  const N=tuning().length, h=TOP+GAP*(N-1)+30;
+  const {ctx,w}=fit(tabCv,h);
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,w,h);
+  const px=Math.round(w*PLAYX), pps=S.pps, X=t=>px+(t-now)*pps;
+  const yOf=s=>TOP+(N-1-s)*GAP;
+  // beats
+  if(S.beats && S.bpm){ const P=60/S.bpm; const t0=now-(px-GUT)/pps, t1=now+(w-px)/pps;
+    for(let k=Math.ceil((t0-S.phase)/P);S.phase+k*P<=t1;k++){ const x=Math.round(X(S.phase+k*P))+0.5; const bar=k%4===0;
+      ctx.strokeStyle=C.line; ctx.lineWidth=bar?1.5:1; ctx.setLineDash(bar?[]:[2,4]); ctx.beginPath(); ctx.moveTo(x,TOP-14); ctx.lineTo(x,h-10); ctx.stroke(); ctx.setLineDash([]);
+      if(bar && k>=0){ ctx.fillStyle=C.muted; ctx.font='500 10px '+getComputedStyle(document.body).getPropertyValue('--f-mono'); ctx.fillText(String(k/4+1),x+3,TOP-16); } } }
+  // strings
+  for(let s=0;s<N;s++){ const y=yOf(s)+0.5; ctx.strokeStyle=C.string; ctx.lineWidth=s===0?2:s===1?1.7:1.4; ctx.beginPath(); ctx.moveTo(GUT,y); ctx.lineTo(w,y); ctx.stroke(); }
+  // notes
+  const mono=getComputedStyle(document.body).getPropertyValue('--f-mono');
+  ctx.font='700 13px '+mono; ctx.textAlign='center'; ctx.textBaseline='middle';
+  const tA=now-(px-GUT)/pps-4, tB=now+(w-px)/pps+0.2;
+  for(let i=0;i<S.notes.length;i++){
+    const n=S.notes[i]; if(n.t+n.d<tA) continue; if(n.t>tB) break;
+    const tb=S.tab[i]; if(!tb) continue;
+    const y=yOf(tb.s), x=X(n.t), xe=X(n.t+n.d);
+    const act= now>=n.t && now<n.t+n.d;
+    ctx.fillStyle=C['brass-soft']; rr(ctx,x,y-4,Math.max(2,xe-x),8,4); ctx.fill();
+    const txt=String(tb.f), pw=Math.max(22,ctx.measureText(txt).width+12);
+    rr(ctx,x-pw/2,y-11,pw,22,6);
+    ctx.fillStyle=act?C.brass:C.surface; ctx.fill();
+    ctx.lineWidth=i===S.sel?2.5:1.5;
+    if(tb.shift){ ctx.setLineDash([3,2]); ctx.strokeStyle=C.warn; } else ctx.strokeStyle=act?C.brass:C.ink;
+    if(i===S.sel) ctx.strokeStyle=C.brass;
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=act?C['brass-ink']:C.ink; ctx.fillText(txt,x,y+1);
+  }
+  // gutter labels
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,GUT,h);
+  ctx.font='600 12px '+mono; ctx.fillStyle=C.muted; ctx.textAlign='center';
+  tuning().forEach((m,s)=>ctx.fillText(sName(m),GUT/2-2,yOf(s)+1));
+  // playhead
+  ctx.strokeStyle=C.brass; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(px,TOP-18); ctx.lineTo(px,h-6); ctx.stroke();
+  ctx.fillStyle=C.brass; ctx.beginPath(); ctx.moveTo(px-6,TOP-22); ctx.lineTo(px+6,TOP-22); ctx.lineTo(px,TOP-14); ctx.closePath(); ctx.fill();
+  if(!S.notes.length && !S.busy){ ctx.fillStyle=C.muted; ctx.font='500 13px '+getComputedStyle(document.body).getPropertyValue('--f-body'); ctx.textAlign='left'; ctx.fillText('Henüz nota yok',px+12,TOP+GAP*(N-1)/2); }
+}
+
+function drawFb(cur,nxt){
+  const t=tuning(), N=t.length, h=28+N*17;
+  const {ctx,w}=fit(fbCv,h);
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,w,h);
+  const ref=cur>=0?S.tab[cur]:(nxt>=0?S.tab[nxt]:null);
+  const base=ref&&ref.f>12?Math.min(S.maxFret-12,12):0, span=12;
+  const L=22, R=w-8, top=8, bot=h-18, fw=(R-L)/span;
+  ctx.fillStyle=C.wood; rr(ctx,L,top,R-L,bot-top,3); ctx.fill();
+  const inl=[3,5,7,9,15,17,19,21];
+  for(let k=1;k<=span;k++){ const fret=base+k, cx=L+(k-0.5)*fw;
+    if(inl.includes(fret)){ ctx.fillStyle=C.inlay; ctx.beginPath(); ctx.arc(cx,(top+bot)/2,3.5,0,7); ctx.fill(); }
+    if(fret===12||fret===24){ ctx.fillStyle=C.inlay; [-1,1].forEach(d=>{ctx.beginPath(); ctx.arc(cx,(top+bot)/2+d*(bot-top)/4,3.5,0,7); ctx.fill();}); }
+    ctx.fillStyle=C.muted; ctx.font='500 10px '+getComputedStyle(document.body).getPropertyValue('--f-mono'); ctx.textAlign='center'; ctx.textBaseline='top'; ctx.fillText(String(fret),cx,bot+4); }
+  for(let k=0;k<=span;k++){ const x=L+k*fw; ctx.fillStyle=(k===0&&base===0)?C.inlay:C.fret; ctx.fillRect(x-(k===0&&base===0?2:1),top,(k===0&&base===0)?4:2,bot-top); }
+  const yS=s=>top+((N-1-s)+0.5)*(bot-top)/N;
+  for(let s=0;s<N;s++){ ctx.strokeStyle=C.fret; ctx.lineWidth=s===0?2.2:s===1?1.8:1.3; ctx.beginPath(); ctx.moveTo(L,yS(s)); ctx.lineTo(R,yS(s)); ctx.stroke();
+    ctx.fillStyle=C.muted; ctx.textBaseline='middle'; ctx.textAlign='center'; ctx.fillText(sName(t[s]),9,yS(s)); }
+  const dot=(i,fill)=>{ const tb=S.tab[i]; if(!tb) return; if(tb.f!==0 && (tb.f<=base||tb.f>base+span)) return;
+    const x=tb.f===0?L-8:L+(tb.f-base-0.5)*fw, y=yS(tb.s), r=8;
+    ctx.beginPath(); ctx.arc(x,y,r,0,7);
+    if(fill){ ctx.fillStyle=C.brass; ctx.fill(); ctx.fillStyle=C['brass-ink']; ctx.font='700 10px '+getComputedStyle(document.body).getPropertyValue('--f-mono'); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(tb.f),x,y+0.5); }
+    else { ctx.strokeStyle=C.inlay; ctx.lineWidth=2; ctx.setLineDash([2,2]); ctx.stroke(); ctx.setLineDash([]); } };
+  if(nxt>=0) dot(nxt,false);
+  if(cur>=0) dot(cur,true);
+}
+
+const posText=(i)=>{ const tb=S.tab[i], N=tuning().length; if(!tb) return ''; return (N-tb.s)+'. tel ('+sName(tuning()[tb.s])+') · '+(tb.f===0?'boş tel':tb.f+'. perde')+(tb.shift?' · oktav kaydırıldı':''); };
+let lastCur=-2,lastNext=-2;
+function frame(){
+  const now=audio.currentTime||0;
+  if(now!==lastT||dirty){
+    lastT=now;
+    drawTab(now);
+    const cur=activeIndex(now), nxt=nextIndex(now);
+    if(cur!==lastCur||nxt!==lastNext||dirty){
+      lastCur=cur; lastNext=nxt;
+      const show=cur>=0?cur:-1;
+      $('#curNote').textContent= show>=0? nName(S.tab[show].m) : '–';
+      $('#curPos').innerHTML= show>=0? esc(posText(show)) : '<span class="sub">'+(S.notes.length?'Sus':'Çalmayı başlat')+'</span>';
+      $('#nextPos').textContent= nxt>=0? 'Sıradaki: '+nName(S.tab[nxt].m)+' · '+posText(nxt) : '';
+      drawFb(cur,nxt);
+    }
+    const d=audio.duration||S.duration||0;
+    if(!seeking) $('#seek').value=d?String(100*now/d):'0';
+    $('#timeT').textContent=fmt(now)+' / '+fmt(d);
+    dirty=false;
+  }
+  requestAnimationFrame(frame);
+}
+let seeking=false;
+$('#seek').addEventListener('pointerdown',()=>seeking=true); addEventListener('pointerup',()=>seeking=false);
+addEventListener('resize',()=>{dirty=true;});
+
+/* scrub + tap on tab */
+let drag=null;
+tabCv.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY,t:audio.currentTime||0,moved:false,id:e.pointerId}; });
+tabCv.addEventListener('pointermove',e=>{ if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+  if(!drag.moved && Math.abs(dx)>6 && Math.abs(dx)>Math.abs(dy)){ drag.moved=true; try{tabCv.setPointerCapture(drag.id);}catch(x){} tabCv.style.cursor='grabbing'; }
+  if(drag.moved){ e.preventDefault(); const d=audio.duration||S.duration||0; audio.currentTime=Math.max(0,Math.min(d||1e9,drag.t-dx/S.pps)); dirty=true; } });
+tabCv.addEventListener('pointerup',e=>{ if(!drag) return; tabCv.style.cursor='';
+  if(!drag.moved){ const r=tabCv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; const now=audio.currentTime||0, px=Math.round(r.width*PLAYX), N=tuning().length;
+    let hit=-1, bd=1e9;
+    S.notes.forEach((n,i)=>{ const tb=S.tab[i]; if(!tb) return; const nx=px+(n.t-now)*S.pps, ny=TOP+(N-1-tb.s)*GAP; const dd=Math.abs(nx-x)+Math.abs(ny-y)*0.6; if(Math.abs(nx-x)<16&&Math.abs(ny-y)<14&&dd<bd){bd=dd;hit=i;} });
+    S.sel=hit; updateEdit(); dirty=true; }
+  drag=null; });
+tabCv.addEventListener('pointercancel',()=>{drag=null;tabCv.style.cursor='';});
+
+/* editing */
+function updateEdit(){ const box=$('#edit'); if(S.sel<0||!S.notes[S.sel]){ box.hidden=true; S.sel=-1; return; } box.hidden=false;
+  const n=S.notes[S.sel]; $('#editInfo').innerHTML='<b>'+nName(S.tab[S.sel].m)+'</b> · '+esc(posText(S.sel))+' · '+fmt(n.t); }
+$('#eUp').addEventListener('click',()=>{ const n=S.notes[S.sel]; if(!n) return; n.midi++; n.force=null; remap(); });
+$('#eDown').addEventListener('click',()=>{ const n=S.notes[S.sel]; if(!n) return; n.midi--; n.force=null; remap(); });
+$('#eAlt').addEventListener('click',()=>{ const n=S.notes[S.sel]; if(!n) return; const tb=S.tab[S.sel]; const c=candidates(tb.m,tuning(),S.maxFret,null); if(c.length<2) return;
+  const k=c.findIndex(o=>o.s===tb.s); n.force=c[(k+1)%c.length].s; remap(); });
+$('#eDel').addEventListener('click',()=>{ if(S.sel<0) return; S.notes.splice(S.sel,1); S.sel=-1; remap(); });
+$('#eClose').addEventListener('click',()=>{ S.sel=-1; updateEdit(); dirty=true; });
+
+/* ascii export */
+function buildAscii(){
+  const t=tuning(), N=t.length; const step= S.bpm? (60/S.bpm)/4 : 0.125; const ph=S.bpm?S.phase:0;
+  const head=S.name+'\n'+N+' telli bas · '+(TUNINGS[S.inst].find(x=>x.id===S.tuningId)||{name:''}).name+(S.bpm?' · ~'+S.bpm+' BPM':'')+'\n';
+  if(!S.notes.length){ $('#ascii').textContent=head+'\n(nota yok)'; return; }
+  const lab=t.map(m=>sName(m).padEnd(2,' ')+'|');
+  let rows=new Array(N).fill(''), blocks=[], lastCol=null, lastBar=null;
+  const flush=()=>{ const lines=[]; for(let s=N-1;s>=0;s--) lines.push(lab[s]+rows[s]+'-|'); blocks.push(lines.join('\n')); rows=new Array(N).fill(''); };
+  const add=(str,s)=>{ for(let k=0;k<N;k++) rows[k]+= k===s? str : '-'.repeat(str.length); };
+  S.notes.forEach((n,i)=>{ const tb=S.tab[i]; const col=Math.round((n.t-ph)/step);
+    if(S.bpm){ const bar=Math.floor(col/16); if(lastBar!==null && bar>lastBar){ add('-',-1); add('|',-1); if(rows[0].length>60) flush(); } lastBar=bar; }
+    const gap= lastCol===null?1:Math.max(1,Math.min(8,col-lastCol)); add('-'.repeat(gap),-1);
+    add(String(tb.f),tb.s); lastCol=col+String(tb.f).length-1;
+    if(!S.bpm && rows[0].length>64) flush(); });
+  flush();
+  $('#ascii').textContent=head+'\n'+blocks.join('\n\n');
+}
+$('#copy').addEventListener('click',async()=>{ const txt=$('#ascii').textContent; try{ await navigator.clipboard.writeText(txt); $('#copy').textContent='Kopyalandı'; setTimeout(()=>$('#copy').textContent='Kopyala',1600); }
+  catch(e){ const r=document.createRange(); r.selectNodeContents($('#ascii')); const sl=getSelection(); sl.removeAllRanges(); sl.addRange(r); $('#copy').textContent='Seçildi, kopyala'; } });
+
+/* boot */
+load(); readColors(); fillTunings();
+$('#maxFret').value=String(S.maxFret); $('#sens').value=String(S.sens); $('#sensVal').textContent='%'+Math.round(S.sens*100); $('#zoom').value=String(S.pps); $('#beats').checked=S.beats; updYt();
+requestAnimationFrame(frame);
+(async()=>{ try{ const buf=await makeDemo(); setAudioBlob(wavBlob(buf)); await analyze(buf,'Örnek bas hattı'); }catch(e){ progress(null); $('#srcName').innerHTML='Örnek yüklenemedi. Kendi ses dosyanı yükleyerek başla.'; S.busy=false; } })();
+document.fonts&&document.fonts.ready.then(()=>{dirty=true;});
+</script>
+
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {}));</script>
+</body></html>

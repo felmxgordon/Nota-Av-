@@ -1,0 +1,1011 @@
+<!doctype html><html lang="tr"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Piyano Defteri</title>
+<meta name="description" content="Piyano çalışma defteri: parçalar, ısınmalar, tempo, döngü ve adım adım öğrenme">
+<meta name="theme-color" content="#1d6a56">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Piyano">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-64.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="font.css">
+<style>
+/* Layout: landscape practice desk — piece library on the left, engraved score sheet in the middle, keyboard strip at the foot */
+:root{
+  --bg:#E7ECEF; --panel:#F5F7F8; --paper:#FFFFFF; --ink:#17202A; --muted:#5B6773; --rule:#D2DAE0; --staff:#46505B;
+  --accent:#1D6A56; --accent-ink:#FFFFFF; --hl:#C8811A; --hl-soft:rgba(200,129,26,.20); --sel:rgba(29,106,86,.10);
+  --key-w:#FCFCFA; --key-w2:#ECEEEE; --key-b:#1A1D22; --key-b2:#3A3F47; --key-edge:#BFC6CC;
+  --f-display:"Bodoni Moda","Didot","Bodoni 72",Georgia,serif;
+  --f-ui:"Karla",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-music:"Noto Music","Apple Symbols","Segoe UI Symbol","Bravura",serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D1215; --panel:#141B1F; --paper:#192227; --ink:#E5EBEE; --muted:#93A1AB; --rule:#29343A; --staff:#9AA8B1;
+  --accent:#4DB594; --accent-ink:#04241A; --hl:#F0B04A; --hl-soft:rgba(240,176,74,.24); --sel:rgba(77,181,148,.15);
+  --key-w:#E6E9EA; --key-w2:#C9CFD2; --key-b:#07090B; --key-b2:#272C32; --key-edge:#3A464D; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D1215; --panel:#141B1F; --paper:#192227; --ink:#E5EBEE; --muted:#93A1AB; --rule:#29343A; --staff:#9AA8B1;
+  --accent:#4DB594; --accent-ink:#04241A; --hl:#F0B04A; --hl-soft:rgba(240,176,74,.24); --sel:rgba(77,181,148,.15);
+  --key-w:#E6E9EA; --key-w2:#C9CFD2; --key-b:#07090B; --key-b2:#272C32; --key-edge:#3A464D; color-scheme:dark}
+
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.app{height:100%;box-sizing:border-box;display:grid;grid-template-columns:clamp(220px,23vw,288px) minmax(0,1fr);gap:14px;padding-inline:16px;padding-block:12px}
+
+/* Library */
+.lib{display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.brand{padding:16px 16px 8px}
+.logo{font-family:var(--f-display);font-weight:700;font-size:1.5rem;letter-spacing:.005em;line-height:1}
+.brand p{margin:6px 0 0;font-size:.8rem;color:var(--muted)}
+.list{flex:1;overflow-y:auto;padding:0 8px 10px;-webkit-overflow-scrolling:touch}
+.lvl{display:flex;align-items:baseline;gap:8px;padding:14px 8px 5px;font-size:.7rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.dyn{font-family:var(--f-display);font-style:italic;font-weight:700;font-size:1.15rem;letter-spacing:0;text-transform:none;color:var(--accent);min-width:1.6em}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;width:100%;text-align:left;padding:8px 10px;border:0;background:transparent;border-radius:10px}
+.item:hover{background:var(--sel)}
+.item .t{font-weight:700;font-size:.93rem;line-height:1.2}
+.item .c{grid-column:1;font-size:.77rem;color:var(--muted);margin-top:2px}
+.item .ck{grid-column:2;grid-row:1/3;align-self:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--rule);display:grid;place-items:center;font-size:.7rem;color:transparent}
+.item .ck.yes{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.item[aria-current="true"]{background:var(--ink);color:var(--paper)}
+.item[aria-current="true"] .c{color:inherit;opacity:.72}
+.item[aria-current="true"] .ck{border-color:currentColor}
+.prog{padding:10px 16px 14px;border-top:1px solid var(--rule);font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:3px;background:var(--rule);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+
+/* Stage */
+.stage{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;min-height:0;min-width:0}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px;padding-top:2px}
+.head .ttl{min-width:0}
+.eyebrow{font-size:.72rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);display:flex;gap:8px;align-items:baseline}
+h1{font-family:var(--f-display);font-weight:500;font-size:clamp(1.45rem,2.7vw,2.15rem);line-height:1.05;margin:2px 0 0;text-wrap:balance}
+.by{font-size:.84rem;color:var(--muted);margin-top:4px}
+.by b{color:var(--ink);font-weight:600}
+.hr{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{border:1px solid var(--rule);background:var(--panel);border-radius:999px;padding:4px 10px;font-size:.78rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.learn{border:1.5px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:5px 12px;font-size:.8rem;font-weight:700}
+.learn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+
+.paper{position:relative;background:var(--paper);border:1px solid var(--rule);border-radius:14px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.tip{margin:0;padding:10px 18px 0;font-size:.86rem;color:var(--muted);max-width:80ch;line-height:1.4}
+.score{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-block:4px 10px}
+.score svg{display:block}
+.countov{position:absolute;right:18px;top:10px;font-family:var(--f-display);font-weight:700;font-size:3.2rem;line-height:1;color:var(--hl);pointer-events:none}
+
+/* score drawing */
+.st{stroke:var(--staff);stroke-width:1}
+.bl{stroke:var(--ink);stroke-width:1.2}
+.ink{fill:var(--ink)}
+.lg{stroke:var(--ink);stroke-width:1.2}
+.sm{stroke:var(--ink);stroke-width:1.3}
+.hd{fill:var(--ink)}
+.hh{fill:var(--paper);stroke:var(--ink)}
+.mus{font-family:var(--f-music);fill:var(--ink)}
+.tsig{font-family:var(--f-display);font-weight:700;fill:var(--ink)}
+.nm{font-family:var(--f-ui);font-weight:600;fill:var(--muted)}
+.n .glow{fill:var(--hl-soft);opacity:0}
+.n.on .glow{opacity:1}
+.n.on .hd,.n.on .ink,.n.on .mus{fill:var(--hl)}
+.n.on .hh{stroke:var(--hl);fill:var(--hl-soft)}
+.n.on .sm,.n.on .lg{stroke:var(--hl)}
+.n.on .nm{fill:var(--hl)}
+.n:not(.r){cursor:pointer}
+.msel{fill:transparent}
+.msel.sel{fill:var(--sel)}
+.mnum{cursor:pointer}
+.mnum rect.pill{fill:var(--paper);stroke:var(--rule)}
+.mnum text{fill:var(--muted);font-family:var(--f-ui);font-weight:700}
+.mnum.sel rect.pill{fill:var(--accent);stroke:var(--accent)}
+.mnum.sel text{fill:var(--accent-ink)}
+
+/* Controls */
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.play{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:1.05rem;padding:11px 22px 11px 18px;min-width:118px;justify-content:center}
+.play svg{width:18px;height:18px;fill:currentColor}
+.play.on{background:var(--ink);color:var(--paper)}
+.seg{display:inline-flex;align-items:center;border:1px solid var(--rule);background:var(--panel);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:transparent;width:42px;height:40px;display:grid;place-items:center}
+.seg button svg{width:16px;height:16px;fill:currentColor}
+.seg button:active{background:var(--sel)}
+.seg span{font-size:.8rem;color:var(--muted);min-width:76px;text-align:center;font-variant-numeric:tabular-nums}
+.tempo{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted)}
+.tempo input{width:clamp(90px,14vw,170px);accent-color:var(--accent)}
+.tempo output{min-width:84px;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.tgs{display:flex;flex-wrap:wrap;gap:6px}
+.tg{border:1px solid var(--rule);background:var(--panel);border-radius:999px;padding:8px 12px;font-size:.8rem;font-weight:600}
+.tg[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.range{font-size:.8rem;color:var(--muted);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.range b{color:var(--ink)}
+.range button{border:1px solid var(--rule);background:var(--panel);border-radius:999px;padding:4px 10px;font-size:.76rem;font-weight:700}
+
+/* Keyboard */
+.kbd{position:relative;height:clamp(76px,13vh,116px);border-radius:10px 10px 6px 6px;overflow:hidden;background:var(--key-b);border:1px solid var(--key-edge);touch-action:none}
+.kw,.kb{position:absolute;top:0;box-sizing:border-box}
+.kw{height:100%;background:linear-gradient(var(--key-w) 80%,var(--key-w2));border-right:1px solid var(--key-edge);border-radius:0 0 5px 5px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;font-size:.66rem;font-weight:700;color:#7A858E}
+.kw.c{color:#2E3740}
+.kw.mid::after{content:"";position:absolute;bottom:20px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#2E3740;opacity:.5}
+.kb{height:60%;background:linear-gradient(var(--key-b2),var(--key-b) 30%);border-radius:0 0 4px 4px;z-index:2;box-shadow:0 2px 2px rgba(0,0,0,.35)}
+.kw.on,.kw.down{background:var(--hl)!important;color:#fff}
+.kb.on,.kb.down{background:var(--hl)!important}
+
+@media (max-width:780px){
+  body{overflow:auto}
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;height:auto;min-height:100%}
+  .lib{max-height:none}
+  .list{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:0 10px 10px}
+  .lvl{display:none}
+  .item{flex:0 0 auto;width:auto;max-width:230px;border:1px solid var(--rule)}
+  .prog{display:none}
+  .stage{grid-template-rows:auto 60vh auto auto}
+}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+
+<div class="app">
+  <aside class="lib" aria-label="Parça listesi">
+    <div class="brand">
+      <div class="logo">Piyano Defteri</div>
+      <p id="brandSub">Sol anahtarı · kolaydan zora klasik ezgiler</p>
+    </div>
+    <nav class="list" id="list"></nav>
+    <div class="prog"><span id="progTxt">Öğrenilen 0 / 0</span><div class="bar"><i id="progBar"></i></div></div>
+  </aside>
+
+  <main class="stage">
+    <header class="head">
+      <div class="ttl">
+        <div class="eyebrow"><span class="dyn" id="hDyn">pp</span><span id="hLvl">Seviye</span></div>
+        <h1 id="hTitle">—</h1>
+        <div class="by" id="hBy"></div>
+      </div>
+      <div class="hr">
+        <span class="chip" id="cKey"></span>
+        <span class="chip" id="cTime"></span>
+        <button class="learn" id="learnBtn" aria-pressed="false">Öğrendim</button>
+      </div>
+    </header>
+
+    <section class="paper">
+      <p class="tip" id="tip"></p>
+      <div class="score" id="score"></div>
+      <div class="countov" id="countOv" hidden></div>
+    </section>
+
+    <div class="controls">
+      <button class="play" id="playBtn" aria-label="Çal">
+        <svg viewBox="0 0 20 20" id="playIco"><path d="M5 3.5v13l11-6.5z"/></svg><span id="playTxt">Çal</span>
+      </button>
+      <div class="seg" role="group" aria-label="Adım adım">
+        <button id="stPrev" aria-label="Önceki nota"><svg viewBox="0 0 20 20"><path d="M14 4v12L5 10z"/></svg></button>
+        <span id="stLbl">Adım adım</span>
+        <button id="stNext" aria-label="Sonraki nota"><svg viewBox="0 0 20 20"><path d="M6 4v12l9-6z"/></svg></button>
+      </div>
+      <label class="tempo" for="tempo">Tempo <input type="range" id="tempo" min="40" max="130" step="5" value="100"><output id="tempoOut">♩ = 100</output></label>
+      <div class="tgs">
+        <button class="tg" id="tLoop" aria-pressed="false">Döngü</button>
+        <button class="tg" id="tNames" aria-pressed="true">Nota adları</button>
+        <button class="tg" id="tCount" aria-pressed="false">Sayarak başla</button>
+        <button class="tg" id="tMetro" aria-pressed="false">Metronom</button>
+      </div>
+      <div class="range" id="rangeBox"></div>
+    </div>
+
+    <div class="kbd" id="kbd" aria-label="Piyano klavyesi"></div>
+  </main>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- Pieces (treble clef, right-hand melody) ----------
+   token: <Pitch><dur>[.]  pitch C4, F#5, Bb4 · r = rest · dur w h q e s · '|' = barline */
+const PIECES=[
+{id:'yildiz',level:1,title:'Küçük Yıldız',sub:'Ah, vous dirai-je, maman · K. 265 teması',composer:'W. A. Mozart',years:'1756–1791',key:0,keyName:'Do majör',time:[4,4],bpm:92,
+ tip:'Aynı notalar ikişer kez tekrar ediyor. Dört dörtlüğü eşit say, ikilik notayı iki vuruş boyunca tut.',
+ notes:'C4q C4q G4q G4q | A4q A4q G4h | F4q F4q E4q E4q | D4q D4q C4h | G4q G4q F4q F4q | E4q E4q D4h | G4q G4q F4q F4q | E4q E4q D4h | C4q C4q G4q G4q | A4q A4q G4h | F4q F4q E4q E4q | D4q D4q C4h'},
+{id:'neseye',level:1,title:'Neşeye Övgü',sub:'9. Senfoni, final teması · 1824',composer:'L. van Beethoven',years:'1770–1827',key:0,keyName:'Do majör',time:[4,4],bpm:100,
+ tip:'Notalar çoğunlukla yan yana basamaklarla ilerler. Noktalı dörtlük + sekizlik ritmine dikkat; 12. ölçüde alçak Sol’a iniyor.',
+ notes:'E4q E4q F4q G4q | G4q F4q E4q D4q | C4q C4q D4q E4q | E4q. D4e D4h | E4q E4q F4q G4q | G4q F4q E4q D4q | C4q C4q D4q E4q | D4q. C4e C4h | D4q D4q E4q C4q | D4q E4e F4e E4q C4q | D4q E4e F4e E4q D4q | C4q D4q G3h | E4q E4q F4q G4q | G4q F4q E4q D4q | C4q C4q D4q E4q | D4q. C4e C4h'},
+{id:'largo',level:2,title:'Yeni Dünya’dan Largo',sub:'9. Senfoni “Yeni Dünya”, 2. bölüm · 1893',composer:'A. Dvořák',years:'1841–1904',key:0,keyName:'Do majör',time:[4,4],bpm:66,
+ tip:'Yavaş ve şarkı söyler gibi çal. Uzun notaları sonuna kadar tut; noktalı dörtlükte “bir‑ve‑iki” diye say.',
+ notes:'E4q. G4e G4h | E4q. D4e C4h | D4q E4q G4q E4q | D4w | E4q. G4e G4h | E4q. D4e C4h | D4q E4q D4q. C4e | C4w'},
+{id:'auclair',level:2,title:'Au clair de la lune',sub:'Fransız halk şarkısı · 18. yüzyıl',composer:'Geleneksel',years:'Fransa',key:1,keyName:'Sol majör',time:[4,4],bpm:96,
+ tip:'Sol majör: anahtarın yanındaki diyez bütün Fa’ları Fa♯ yapar. 11. ölçüde Fa♯’ya dikkat.',
+ notes:'G4q G4q G4q A4q | B4h A4h | G4q B4q A4q A4q | G4w | G4q G4q G4q A4q | B4h A4h | G4q B4q A4q A4q | G4w | A4q A4q A4q A4q | E4h E4h | A4q G4q F#4q E4q | D4w | G4q G4q G4q A4q | B4h A4h | G4q B4q A4q A4q | G4w'},
+{id:'kanon',level:2,title:'Kanon',sub:'Re majör Kanon, keman ezgisinin açılışı',composer:'J. Pachelbel',years:'1653–1706',key:2,keyName:'Re majör',time:[4,4],bpm:72,
+ tip:'Re majör: Fa♯ ve Do♯. İlk dört ölçü ikiliklerle iner, sonra dörtlüklerle devam eder.',
+ notes:'F#5h E5h | D5h C#5h | B4h A4h | B4h C#5h | D5q C#5q B4q A4q | G4q F#4q G4q E4q | D4q F#4q A4q G4q | F#4q D4q F#4q E4q | D4w'},
+{id:'ninni',level:3,title:'Ninni',sub:'Wiegenlied, Op. 49 No. 4 · 1868',composer:'J. Brahms',years:'1833–1897',key:0,keyName:'Do majör',time:[3,4],bpm:72,
+ tip:'Ölçü öncesindeki iki sekizlikle (ön vuruş) başlar. Üç dörtlük ölçü: yumuşak ve bağlı çal.',
+ notes:'E4e E4e | G4q. E4e E4q | G4h E4e G4e | C5q B4q. A4e | A4q G4q D4e E4e | F4q D4q D4e E4e | F4h D4e F4e | B4e A4e G4q B4q | C5h C4e C4e | C5h A4e F4e | G4h E4e C4e | F4q G4q A4q | G4h C4e C4e | C5h A4e F4e | G4h E4e C4e | F4q E4q D4q | C4h.'},
+{id:'greensleeves',level:3,title:'Greensleeves',sub:'İngiliz ezgisi · 16. yüzyıl',composer:'Anonim',years:'İngiltere',key:0,keyName:'La minör',time:[3,4],bpm:96,
+ tip:'La minör. Sol♯ ve Fa♯ notanın yanında yazılı gelir. Uzun–kısa–uzun ritmini sayarak çal.',
+ notes:'A4q | C5h D5q | E5q. F5e E5q | D5h B4q | G4q. A4e B4q | C5h A4q | A4q. G#4e A4q | B4h G#4q | E4h A4q | C5h D5q | E5q. F5e E5q | D5h B4q | G4q. A4e B4q | C5q. B4e A4q | G#4q. F#4e G#4q | A4h.'},
+{id:'dagkrali',level:3,title:'Dağ Kralının Sarayında',sub:'Peer Gynt, Op. 23 · 1875',composer:'E. Grieg',years:'1843–1907',key:2,keyName:'Si minör',time:[4,4],bpm:100,
+ tip:'Si minör: Fa♯ ve Do♯. 2. ölçüde Mi♯ ve Do natürel var. Önce yavaş çal, sonra tempoyu yükselt.',
+ notes:'B3e C#4e D4e E4e F#4e D4e F#4q | E#4e C#4e E#4q E4e C4e E4q | B3e C#4e D4e E4e F#4e D4e F#4e B4e | A4e F#4e D4e F#4e A4h | B3e C#4e D4e E4e F#4e D4e F#4q | E#4e C#4e E#4q E4e C4e E4q | B3e C#4e D4e E4e F#4e D4e F#4e B4e | A4e F#4e D4e F#4e A4h'},
+{id:'menuet',level:4,title:'Menuet Sol majör',sub:'BWV Anh. 114 · Anna Magdalena Bach Defteri · 1725',composer:'C. Petzold',years:'1677–1733',key:1,keyName:'Sol majör',time:[3,4],bpm:104,
+ tip:'Uzun süre Bach’a ait sanılan bu menuet Petzold’un. Sekizlikleri eşit ve bağlı çal; 8. ölçüdeki uzun La’yı üç vuruş tut.',
+ notes:'D5q G4e A4e B4e C5e | D5q G4q G4q | E5q C5e D5e E5e F#5e | G5q G4q G4q | C5q D5e C5e B4e A4e | B4q C5e B4e A4e G4e | F#4q G4e A4e B4e G4e | A4h. | D5q G4e A4e B4e C5e | D5q G4q G4q | E5q C5e D5e E5e F#5e | G5q G4q G4q | C5q D5e C5e B4e A4e | B4q C5e B4e A4e G4e | A4q B4e A4e G4e F#4e | G4h.'},
+{id:'nacht',level:4,title:'Eine kleine Nachtmusik',sub:'K. 525, açılış · 1787',composer:'W. A. Mozart',years:'1756–1791',key:1,keyName:'Sol majör',time:[4,4],bpm:112,
+ tip:'Susları tam say. Notalar kısa ve canlı; 2. ölçüde yüksek Re’ye sıçrama var.',
+ notes:'G5q re D5e G5q re D5e | G5e D5e G5e B5e D6h | C6q re A5e C6q re A5e | C6e A5e F#5e A5e D5h'},
+{id:'elise1',level:4,title:'Für Elise',sub:'WoO 59, ana tema · 1810',composer:'L. van Beethoven',years:'1770–1827',key:0,keyName:'La minör',time:[3,8],bpm:60,
+ tip:'3/8 ölçü: her ölçüde üç sekizlik. Mi–Re♯ salınımında bilek rahat olsun; tema orta Do’ya kadar iner.',
+ notes:'E5s D#5s | E5s D#5s E5s B4s D5s C5s | A4e rs C4s E4s A4s | B4e rs E4s G#4s B4s | C5e rs E4s E5s D#5s | E5s D#5s E5s B4s D5s C5s | A4e rs C4s E4s A4s | B4e rs E4s C5s B4s | A4q.'},
+{id:'elise2',level:5,title:'Für Elise · A ve B',sub:'WoO 59, ana tema + ikinci bölüm · 1810',composer:'L. van Beethoven',years:'1770–1827',key:0,keyName:'La minör',time:[3,8],bpm:60,
+ tip:'B bölümünde noktalı sekizlik + onaltılık ritmi var. Ardından üç oktavlık Mi sıçramasıyla ana tema geri döner.',
+ notes:'E5s D#5s | E5s D#5s E5s B4s D5s C5s | A4e rs C4s E4s A4s | B4e rs E4s G#4s B4s | C5e rs E4s E5s D#5s | E5s D#5s E5s B4s D5s C5s | A4e rs C4s E4s A4s | B4e rs E4s C5s B4s | A4e rs B4s C5s D5s | E5e. G4s F5s E5s | D5e. F4s E5s D5s | C5e. E4s D5s C5s | B4e rs E4s E5s rs | rs E5s E6s rs rs D#5s | E5s rs rs D#5s E5s D#5s | E5s D#5s E5s B4s D5s C5s | A4e rs C4s E4s A4s | B4e rs E4s G#4s B4s | C5e rs E4s E5s D#5s | E5s D#5s E5s B4s D5s C5s | A4e rs C4s E4s A4s | B4e rs E4s C5s B4s | A4q.'},
+{id:'turk',level:5,title:'Türk Marşı',sub:'Sonat K. 331, Alla Turca, giriş · 1783',composer:'W. A. Mozart',years:'1756–1791',key:0,keyName:'La minör',time:[2,4],bpm:92,
+ tip:'Onaltılıkları önce çok yavaş ve eşit çal. Hızı tempo çubuğuyla adım adım artır.',
+ notes:'B4s A4s G#4s A4s | C5e re D5s C5s B4s C5s | E5e re F5s E5s D#5s E5s | B5s A5s G#5s A5s B5s A5s G#5s A5s | C6q rq'},
+
+/* ---- Isınma (level 0) ---- */
+{id:'w-bes-do',level:0,title:'Beş Parmak · Do',sub:'Do pozisyonu: Do–Re–Mi–Fa–Sol',composer:'Teknik çalışma',years:'ısınma',key:0,keyName:'Do majör',time:[4,4],bpm:90,
+ tip:'Her parmak bir tuşta: başparmak Do, serçe parmak Sol. Eli kaldırmadan çal.',
+ notes:'C4q D4q E4q F4q | G4q F4q E4q D4q | C4q E4q G4q E4q | C4w'},
+{id:'w-bes-sol',level:0,title:'Beş Parmak · Sol',sub:'Sol pozisyonu: Sol–La–Si–Do–Re',composer:'Teknik çalışma',years:'ısınma',key:1,keyName:'Sol majör',time:[4,4],bpm:90,
+ tip:'Başparmak Sol’da. Pozisyon değişir ama parmak düzeni Do pozisyonuyla aynıdır.',
+ notes:'G4q A4q B4q C5q | D5q C5q B4q A4q | G4q B4q D5q B4q | G4w'},
+{id:'w-dizi-do',level:0,title:'Do Majör Dizisi',sub:'Bir oktav, çıkış ve iniş',composer:'Teknik çalışma',years:'ısınma',key:0,keyName:'Do majör',time:[4,4],bpm:84,
+ tip:'Sağ el parmaklaması: 1‑2‑3, başparmağı altından geçir, 1‑2‑3‑4‑5. İnerken tersi.',
+ notes:'C4q D4q E4q F4q | G4q A4q B4q C5q | C5q B4q A4q G4q | F4q E4q D4q C4q'},
+{id:'w-dizi-sol',level:0,title:'Sol Majör Dizisi',sub:'Bir oktav · Fa♯',composer:'Teknik çalışma',years:'ısınma',key:1,keyName:'Sol majör',time:[4,4],bpm:84,
+ tip:'Tek siyah tuş Fa♯. Parmaklama Do majör ile aynı: 1‑2‑3, 1‑2‑3‑4‑5.',
+ notes:'G4q A4q B4q C5q | D5q E5q F#5q G5q | G5q F#5q E5q D5q | C5q B4q A4q G4q'},
+{id:'w-dizi-fa',level:0,title:'Fa Majör Dizisi',sub:'Bir oktav · Si♭',composer:'Teknik çalışma',years:'ısınma',key:-1,keyName:'Fa majör',time:[4,4],bpm:84,
+ tip:'Si♭ siyah tuşta. Sağ elde başparmak Do’ya geçer: 1‑2‑3‑4, 1‑2‑3‑4.',
+ notes:'F4q G4q A4q Bb4q | C5q D5q E5q F5q | F5q E5q D5q C5q | Bb4q A4q G4q F4q'},
+{id:'w-dizi-re',level:0,title:'Re Majör Dizisi',sub:'Bir oktav · Fa♯ ve Do♯',composer:'Teknik çalışma',years:'ısınma',key:2,keyName:'Re majör',time:[4,4],bpm:84,
+ tip:'İki siyah tuş: Fa♯ ve Do♯. Parmaklama Do majör ile aynı.',
+ notes:'D4q E4q F#4q G4q | A4q B4q C#5q D5q | D5q C#5q B4q A4q | G4q F#4q E4q D4q'},
+{id:'w-dizi-la',level:0,title:'La Minör Dizisi',sub:'Armonik minör · Sol♯',composer:'Teknik çalışma',years:'ısınma',key:0,keyName:'La minör',time:[4,4],bpm:84,
+ tip:'Armonik minörde yedinci derece yükselir: Sol yerine Sol♯. Fa ile Sol♯ arasındaki geniş aralığı dinle.',
+ notes:'A4q B4q C5q D5q | E5q F5q G#5q A5q | A5q G#5q F5q E5q | D5q C5q B4q A4q'},
+{id:'w-dizi-mi',level:0,title:'Mi Minör Dizisi',sub:'Armonik minör · Fa♯, Re♯',composer:'Teknik çalışma',years:'ısınma',key:1,keyName:'Mi minör',time:[4,4],bpm:84,
+ tip:'Mi minör Sol majörle aynı anahtar işaretini kullanır; armonik minörde Re♯ eklenir.',
+ notes:'E4q F#4q G4q A4q | B4q C5q D#5q E5q | E5q D#5q C5q B4q | A4q G4q F#4q E4q'},
+{id:'w-dizi-rem',level:0,title:'Re Minör Dizisi',sub:'Armonik minör · Si♭, Do♯',composer:'Teknik çalışma',years:'ısınma',key:-1,keyName:'Re minör',time:[4,4],bpm:84,
+ tip:'Re minör Fa majörle aynı anahtar işaretini kullanır; armonik minörde Do♯ eklenir.',
+ notes:'D4q E4q F4q G4q | A4q Bb4q C#5q D5q | D5q C#5q Bb4q A4q | G4q F4q E4q D4q'},
+{id:'w-kromatik',level:0,title:'Kromatik Dizi',sub:'Do’dan Do’ya bütün tuşlar',composer:'Teknik çalışma',years:'ısınma',key:0,keyName:'Do',time:[4,4],bpm:76,
+ tip:'Beyaz–siyah bütün tuşlar sırayla. Çıkarken diyez, inerken bemol yazılır; ses aynıdır.',
+ notes:'C4e C#4e D4e D#4e E4e F4e F#4e G4e | G#4e A4e A#4e B4e C5h | C5e B4e Bb4e A4e Ab4e G4e Gb4e F4e | E4e Eb4e D4e Db4e C4h'},
+{id:'w-ucluler',level:0,title:'Üçlü Aralıklar',sub:'Do majörde üçlüler',composer:'Teknik çalışma',years:'ısınma',key:0,keyName:'Do majör',time:[4,4],bpm:80,
+ tip:'Bir tuş atlayarak ilerle: Do–Mi, Re–Fa, Mi–Sol… Notada çizgiden çizgiye ya da aralıktan aralığa atlar.',
+ notes:'C4e E4e D4e F4e E4e G4e F4e A4e | G4e B4e A4e C5e B4e D5e C5q'},
+{id:'w-arp-do',level:0,title:'Do Majör Arpej',sub:'İki oktav',composer:'Teknik çalışma',years:'ısınma',key:0,keyName:'Do majör',time:[4,4],bpm:76,
+ tip:'Akorun notaları tek tek: Do–Mi–Sol. Oktav geçişinde başparmak yumuşakça altından geçer.',
+ notes:'C4e E4e G4e C5e E5e G5e C6q | C6e G5e E5e C5e G4e E4e C4q'},
+{id:'w-arp-fa',level:0,title:'Fa Majör Arpej',sub:'Bir oktav, dönüşlü',composer:'Teknik çalışma',years:'ısınma',key:-1,keyName:'Fa majör',time:[4,4],bpm:76,
+ tip:'Fa–La–Do. Bütün notalar beyaz tuşta.',
+ notes:'F4e A4e C5e F5e A5e F5e C5e A4e | F4w'},
+{id:'w-arp-la',level:0,title:'La Minör Arpej',sub:'İki oktav',composer:'Teknik çalışma',years:'ısınma',key:0,keyName:'La minör',time:[4,4],bpm:76,
+ tip:'La–Do–Mi. İlk notalar sol anahtarının altında, ek çizgilerde.',
+ notes:'A3e C4e E4e A4e C5e E5e A5q | A5e E5e C5e A4e E4e C4e A3q'},
+{id:'w-akor',level:0,title:'Akor Açılımları',sub:'Do majörün dereceleri',composer:'Teknik çalışma',years:'ısınma',key:0,keyName:'Do majör',time:[4,4],bpm:76,
+ tip:'Her dörtlü grup bir akordur: Do, Re, Mi, Fa… Elin şekli aynı kalır, sadece kayar.',
+ notes:'C4e E4e G4e E4e D4e F4e A4e F4e | E4e G4e B4e G4e F4e A4e C5e A4e | G4e B4e D5e B4e A4e C5e E5e C5e | B4e D5e F5e D5e C5h'},
+{id:'w-hanon1',level:0,title:'Hanon No. 1',sub:'Virtüöz Piyanist, 1. alıştırma · 1873',composer:'C.-L. Hanon',years:'1819–1900',key:0,keyName:'Do majör',time:[2,4],bpm:60,
+ tip:'Parmakları güçlendirir. Çok yavaş, her notayı eşit ses yüksekliğinde çal; hızı haftalar içinde artır.',
+ notes:hanon([0,2,3,4,5,4,3,2])},
+{id:'w-hanon2',level:0,title:'Hanon No. 2',sub:'Virtüöz Piyanist, 2. alıştırma · 1873',composer:'C.-L. Hanon',years:'1819–1900',key:0,keyName:'Do majör',time:[2,4],bpm:60,
+ tip:'3., 4. ve 5. parmaklar için. Bilek gevşek, parmaklar tuşa yakın.',
+ notes:hanon([0,2,5,4,3,4,3,2])},
+
+/* ---- Seviye 1 ---- */
+{id:'mary',level:1,title:'Mary’nin Kuzusu',sub:'Mary Had a Little Lamb · 1830',composer:'Geleneksel',years:'ABD',key:0,keyName:'Do majör',time:[4,4],bpm:100,
+ tip:'Sadece üç nota ile başlar: Mi, Re, Do. Sonra Sol’a uzanır.',
+ notes:'E4q D4q C4q D4q | E4q E4q E4h | D4q D4q D4h | E4q G4q G4h | E4q D4q C4q D4q | E4q E4q E4q E4q | D4q D4q E4q D4q | C4w'},
+{id:'hotcross',level:1,title:'Hot Cross Buns',sub:'İngiliz sokak satıcısı şarkısı',composer:'Geleneksel',years:'İngiltere',key:0,keyName:'Do majör',time:[4,4],bpm:96,
+ tip:'Üç notalık ilk parça. 3. ölçüdeki sekizlikleri “ti‑ti” diye say.',
+ notes:'E4q D4q C4h | E4q D4q C4h | C4e C4e C4e C4e D4e D4e D4e D4e | E4q D4q C4h'},
+{id:'entchen',level:1,title:'Alle meine Entchen',sub:'“Bütün ördekçiklerim” · Alman çocuk şarkısı',composer:'Geleneksel',years:'Almanya',key:0,keyName:'Do majör',time:[4,4],bpm:100,
+ tip:'Do’dan La’ya basamak basamak çıkar, sonra aynı notaları tekrarlayarak iner.',
+ notes:'C4q D4q E4q F4q | G4h G4h | A4q A4q A4q A4q | G4w | A4q A4q A4q A4q | G4w | F4q F4q F4q F4q | E4h E4h | D4q D4q D4q D4q | C4w'},
+{id:'frere',level:1,title:'Frère Jacques',sub:'Tembel Çocuk · Fransız kanonu',composer:'Geleneksel',years:'Fransa',key:0,keyName:'Do majör',time:[4,4],bpm:100,
+ tip:'Her cümle iki kez tekrar edilir. Son satırda alçak Sol’a, ek çizginin altına iniyor.',
+ notes:'C4q D4q E4q C4q | C4q D4q E4q C4q | E4q F4q G4h | E4q F4q G4h | G4e A4e G4e F4e E4q C4q | G4e A4e G4e F4e E4q C4q | C4q G3q C4h | C4q G3q C4h'},
+{id:'hanschen',level:1,title:'Hänschen klein',sub:'Lightly Row · Alman çocuk şarkısı',composer:'Geleneksel',years:'Almanya',key:0,keyName:'Do majör',time:[4,4],bpm:100,
+ tip:'Do pozisyonunda kalır. Sol–Mi–Mi ile başlayan iki cümle neredeyse aynı; sonlarını karşılaştır.',
+ notes:'G4q E4q E4h | F4q D4q D4h | C4q D4q E4q F4q | G4q G4q G4h | G4q E4q E4h | F4q D4q D4h | C4q E4q G4q G4q | C4w'},
+{id:'london',level:1,title:'London Bridge',sub:'İngiliz çocuk şarkısı',composer:'Geleneksel',years:'İngiltere',key:0,keyName:'Do majör',time:[4,4],bpm:104,
+ tip:'Noktalı dörtlük + sekizlikle başlar: “uzun‑kısa”. Son ölçüde Do’yu üç vuruş tut.',
+ notes:'G4q. A4e G4q F4q | E4q F4q G4h | D4q E4q F4h | E4q F4q G4h | G4q. A4e G4q F4q | E4q F4q G4h | D4h G4h | E4q C4h.'},
+{id:'alibaba',level:1,title:'Ali Baba’nın Çiftliği',sub:'Old MacDonald Had a Farm',composer:'Geleneksel',years:'ABD',key:1,keyName:'Sol majör',time:[4,4],bpm:104,
+ tip:'Sol pozisyonu. 4. ölçüde Sol’u üç vuruş tut, dördüncü vuruşta Re ile yeni cümleye geç.',
+ notes:'G4q G4q G4q D4q | E4q E4q D4h | B4q B4q A4q A4q | G4h. D4q | G4q G4q G4q D4q | E4q E4q D4h | B4q B4q A4q A4q | G4w'},
+{id:'yankee',level:1,title:'Yankee Doodle',sub:'Amerikan halk şarkısı · 18. yüzyıl',composer:'Geleneksel',years:'ABD',key:0,keyName:'Do majör',time:[4,4],bpm:112,
+ tip:'Canlı ve eşit dörtlükler. Si ve Sol, Do’nun altındaki ek çizgi bölgesinde.',
+ notes:'C4q C4q D4q E4q | C4q E4q D4q G3q | C4q C4q D4q E4q | C4h B3h | C4q C4q D4q E4q | F4q E4q D4q C4q | B3q G3q A3q B3q | C4h C4h'},
+
+/* ---- Seviye 2 ---- */
+{id:'rowrow',level:2,title:'Row, Row, Row Your Boat',sub:'Kanon · 19. yüzyıl',composer:'Geleneksel',years:'ABD',key:0,keyName:'Do majör',time:[6,8],bpm:96,
+ tip:'6/8 ölçü: iki büyük vuruş, her biri üç sekizlik. Sallanan bir sandal gibi say: “bir‑ki‑üç, bir‑ki‑üç”.',
+ notes:'C4q. C4q. | C4q D4e E4q. | E4q D4e E4q F4e | G4h. | C5e C5e C5e G4e G4e G4e | E4e E4e E4e C4e C4e C4e | G4q F4e E4q D4e | C4h.'},
+{id:'jingle',level:2,title:'Jingle Bells',sub:'Nakarat · 1857',composer:'J. L. Pierpont',years:'1822–1893',key:0,keyName:'Do majör',time:[4,4],bpm:112,
+ tip:'Mi–Mi–Mi tekrarları eşit olsun. 3. ölçüdeki noktalı dörtlüğü tam say.',
+ notes:'E4q E4q E4h | E4q E4q E4h | E4q G4q C4q. D4e | E4w | F4q F4q F4q. F4e | F4q E4q E4q E4e E4e | E4q D4q D4q E4q | D4h G4h | E4q E4q E4h | E4q E4q E4h | E4q G4q C4q. D4e | E4w | F4q F4q F4q F4q | F4q E4q E4q E4e E4e | G4q G4q F4q D4q | C4w'},
+{id:'saints',level:2,title:'When the Saints',sub:'Oh When the Saints Go Marching In · spiritüel',composer:'Geleneksel',years:'ABD',key:0,keyName:'Do majör',time:[4,4],bpm:104,
+ tip:'Her cümle bir dörtlük susla başlar; susu say, sonra Do–Mi–Fa ile Sol’a ulaş ve tut.',
+ notes:'rq C4q E4q F4q | G4w | rq C4q E4q F4q | G4w | rq C4q E4q F4q | G4h E4h | C4h E4h | D4w | rq E4q E4q D4q | C4h. C4q | E4h G4q G4q | F4w | rh E4q F4q | G4h E4h | C4h D4h | C4w'},
+{id:'kingw',level:2,title:'Good King Wenceslas',sub:'Piae Cantiones ezgisi · 1582',composer:'Geleneksel',years:'Finlandiya / İngiltere',key:1,keyName:'Sol majör',time:[4,4],bpm:96,
+ tip:'Sol majör, Fa♯ ile. Dörtlükler yürüyüş gibi eşit; ikilikleri iki vuruş tut.',
+ notes:'G4q G4q G4q A4q | G4q G4q D4h | E4q D4q E4q F#4q | G4h G4h | G4q G4q G4q A4q | G4q G4q D4h | E4q D4q E4q F#4q | G4h G4h | D5q C5q B4q A4q | B4q A4q G4h | E4q D4q E4q F#4q | G4h G4h | D4q D4q E4q F#4q | G4q G4q A4h | D5q C5q B4q A4q | G4h C5h | G4w'},
+{id:'adeste',level:2,title:'Adeste Fideles',sub:'O Come, All Ye Faithful',composer:'J. F. Wade',years:'1711–1786',key:1,keyName:'Sol majör',time:[4,4],bpm:88,
+ tip:'Ön vuruşla başlar. 2. ölçüde Re’ye iner, sonra adım adım Do’ya çıkar.',
+ notes:'G4q | G4h D4q G4q | A4h D4h | B4q A4q B4q C5q | B4h A4q G4q | G4h F#4q E4q | F#4q G4q A4q B4q | F#4h E4q. D4e | D4h.'},
+{id:'joy',level:2,title:'Joy to the World',sub:'Lowell Mason düzenlemesi · 1839',composer:'G. F. Händel (atfen)',years:'1685–1759',key:0,keyName:'Do majör',time:[4,4],bpm:88,
+ tip:'Do majör dizisini yukarıdan aşağıya iner. Sonra La ve Si’yi tekrarlayarak yeniden Do’ya çıkar.',
+ notes:'C5h B4q. A4e | G4h. F4q | E4h D4h | C4h. G4q | A4h. A4q | B4h. B4q | C5w'},
+{id:'besinci',level:2,title:'5. Senfoni',sub:'Op. 67, açılış motifi · 1808',composer:'L. van Beethoven',years:'1770–1827',key:-3,keyName:'Do minör',time:[2,4],bpm:108,
+ tip:'Üç bemol: Si♭, Mi♭, La♭. Her motif bir sekizlik susla başlar; uzun notalar bağla iki ölçü sürer.',
+ notes:'re G4e G4e G4e | Eb4h~ | Eb4h | re F4e F4e F4e | D4h~ | D4h'},
+
+/* ---- Seviye 3 ---- */
+{id:'dogumgunu',level:3,title:'İyi ki Doğdun',sub:'Happy Birthday to You · 1893',composer:'M. J. & P. S. Hill',years:'ABD',key:0,keyName:'Do majör',time:[3,4],bpm:100,
+ tip:'Noktalı sekizlik + onaltılık ile başlar: “uzun‑kısa”. 7. ölçüde yüksek Sol’a sıçrıyor.',
+ notes:'G4e. G4s | A4q G4q C5q | B4h G4e. G4s | A4q G4q D5q | C5h G4e. G4s | G5q E5q C5q | B4q A4q F5e. F5s | E5q C5q D5q | C5h.'},
+{id:'susanna',level:3,title:'Oh! Susanna',sub:'1848',composer:'S. Foster',years:'1826–1864',key:0,keyName:'Do majör',time:[4,4],bpm:104,
+ tip:'İki sekizlik ön vuruşla başlar. Noktalı dörtlük + sekizlik ritmi sık geçiyor.',
+ notes:'C4e D4e | E4q G4q G4q. A4e | G4q E4q C4q. D4e | E4q E4q D4q C4q | D4h. C4e D4e | E4q G4q G4q. A4e | G4q E4q C4q. D4e | E4q E4q D4q D4q | C4h.'},
+{id:'auld',level:3,title:'Auld Lang Syne',sub:'İskoç ezgisi',composer:'Geleneksel',years:'İskoçya',key:-1,keyName:'Fa majör',time:[4,4],bpm:80,
+ tip:'Fa majör: Si’ler bemol (bu parçada Si yok). Noktalı dörtlük + sekizlik her ölçünün başında.',
+ notes:'C4q | F4q. F4e F4q A4q | G4q. F4e G4q A4q | F4q. F4e A4q C5q | D5h. D5q | C5q. A4e A4q F4q | G4q. F4e G4q A4q | F4q. D4e D4q C4q | F4h.'},
+{id:'amazing',level:3,title:'Amazing Grace',sub:'“New Britain” ezgisi',composer:'Geleneksel',years:'ABD',key:1,keyName:'Sol majör',time:[3,4],bpm:80,
+ tip:'Üç dörtlük, yavaş. 8. ölçüdeki yüksek Re bağla bir sonraki ölçüye uzar.',
+ notes:'D4q | G4h B4e G4e | B4h A4q | G4h E4q | D4h D4q | G4h B4e G4e | B4h A4q | D5h.~ | D5h B4q | D5h B4e G4e | B4h A4q | G4h E4q | D4h D4q | G4h B4e G4e | B4h A4q | G4h.'},
+{id:'sakura',level:3,title:'Sakura Sakura',sub:'“Kiraz çiçekleri” · Japon ezgisi',composer:'Geleneksel',years:'Japonya',key:0,keyName:'La (Japon dizisi)',time:[4,4],bpm:72,
+ tip:'Sadece beş nota kullanır: La, Si, Do, Mi, Fa. Sakin ve geniş çal.',
+ notes:'A4q A4q B4h | A4q A4q B4h | A4q B4q C5q B4q | A4q B4e A4e F4h | E4q C4q E4q F4q | E4q E4e C4e B3h | A4q B4q C5q B4q | A4q B4e A4e F4h | E4q C4q E4q F4q | E4q E4e C4e B3h | A4q A4q B4h | A4q A4q B4h | E4q F4q B4e A4e F4q | E4w'},
+{id:'weasel',level:3,title:'Pop Goes the Weasel',sub:'İngiliz çocuk şarkısı',composer:'Geleneksel',years:'İngiltere',key:0,keyName:'Do majör',time:[6,8],bpm:100,
+ tip:'6/8 ölçü. Son satırdaki La–Re sıçramasında “pop!” sesi gelir; onu biraz vurgulu çal.',
+ notes:'C4q C4e D4q D4e | E4e G4e E4e C4q. | C4q C4e D4q D4e | E4q. C4q. | C4q C4e D4q D4e | E4e G4e E4e C4q. | A4q. D4q F4e | E4q. C4q.'},
+{id:'bonnie',level:3,title:'My Bonnie',sub:'My Bonnie Lies Over the Ocean',composer:'Geleneksel',years:'İskoçya',key:0,keyName:'Do majör',time:[3,4],bpm:100,
+ tip:'Eğri çizgiyle bağlı notalar tek nota gibi uzar; ikinciye tekrar basma.',
+ notes:'G4q | E5q. D5e C5q | D5q C5q A4q | G4q E4h~ | E4h G4q | E5q. D5e C5q | C5q B4q C5q | D5h.~ | D5h G4q | E5q. D5e C5q | D5q C5q A4q | G4q E4h~ | E4h G4q | A4q D5q C5q | B4q A4q B4q | C5h.'},
+{id:'silent',level:3,title:'Sessiz Gece',sub:'Stille Nacht · 1818',composer:'F. X. Gruber',years:'1787–1863',key:0,keyName:'Do majör',time:[6,8],bpm:60,
+ tip:'6/8, çok sakin. “Uzun‑kısa‑uzun” ritmi (noktalı dörtlük, sekizlik, dörtlük) parçanın kalbi.',
+ notes:'G4q. A4e G4q | E4h. | G4q. A4e G4q | E4h. | D5h D5q | B4h. | C5h C5q | G4h. | A4h A4q | C5q. B4e A4q | G4q. A4e G4q | E4h. | A4h A4q | C5q. B4e A4q | G4q. A4e G4q | E4h. | D5h D5q | F5q. D5e B4q | C5h. | E5h. | C5q G4q E4q | G4q. F4e D4q | C4h.'},
+{id:'deck',level:3,title:'Deck the Halls',sub:'Galler ezgisi · 16. yüzyıl',composer:'Geleneksel',years:'Galler',key:0,keyName:'Do majör',time:[4,4],bpm:104,
+ tip:'“Fa‑la‑la” bölümlerinde sekizlikler hızlı ve eşit. 11. ölçüde bir Fa♯ var.',
+ notes:'G4q. F4e E4q D4q | C4q D4q E4q C4q | D4e E4e F4e D4e E4q. D4e | C4q B3q C4h | G4q. F4e E4q D4q | C4q D4q E4q C4q | D4e E4e F4e D4e E4q. D4e | C4q B3q C4h | D4q. E4e F4q D4q | E4q. F4e G4q D4q | E4e F#4e G4q A4e B4e C5q | B4q A4q G4h | G4q. F4e E4q D4q | C4q D4q E4q C4q | A4e A4e A4e A4e G4q. F4e | E4q D4q C4h'},
+{id:'wewish',level:3,title:'We Wish You a Merry Christmas',sub:'İngiliz ezgisi',composer:'Geleneksel',years:'İngiltere',key:0,keyName:'Do majör',time:[3,4],bpm:108,
+ tip:'Ön vuruşla başlar. Her cümle bir öncekinden bir basamak yukarıdan başlar.',
+ notes:'G4q | C5q C5e D5e C5e B4e | A4q A4q A4q | D5q D5e E5e D5e C5e | B4q G4q G4q | E5q E5e F5e E5e D5e | C5q A4q G4e G4e | A4q D5q B4q | C5h.'},
+{id:'hark',level:3,title:'Hark! The Herald Angels Sing',sub:'Festgesang’dan · 1840',composer:'F. Mendelssohn',years:'1809–1847',key:1,keyName:'Sol majör',time:[4,4],bpm:96,
+ tip:'Sol majör. 7. ölçüde yüksek Re’den La’ya düşüş var; Fa♯’ları unutma.',
+ notes:'D4q G4q G4q. F#4e | G4q B4q B4q A4q | D5q D5q D5q. C5e | B4q A4q B4h | D4q G4q G4q. F#4e | G4q B4q B4q A4q | D5q A4q A4q. F#4e | F#4q E4q D4h'},
+
+/* ---- Seviye 4 ---- */
+{id:'korobeiniki',level:4,title:'Korobeiniki',sub:'“Seyyar satıcılar” · Rus halk şarkısı (Tetris müziği)',composer:'Geleneksel',years:'Rusya, 1861',key:0,keyName:'La minör',time:[4,4],bpm:116,
+ tip:'La minör. Sekizlikler canlı; 3. ve 5. ölçüdeki noktalı dörtlükleri tam tut.',
+ notes:'E5q B4e C5e D5q C5e B4e | A4q A4e C5e E5q D5e C5e | B4q. C5e D5q E5q | C5q A4q A4h | D5q. F5e A5q G5e F5e | E5q. C5e E5q D5e C5e | B4q B4e C5e D5q E5q | C5q A4q A4h'},
+{id:'menuet2',level:4,title:'Menuet Sol majör · 2. bölüm',sub:'BWV Anh. 114, ölçü 17–32',composer:'C. Petzold',years:'1677–1733',key:1,keyName:'Sol majör',time:[3,4],bpm:104,
+ tip:'Yüksek Si’den başlar. Ortada kısa bir süre Re majöre geçer: Do♯’lara dikkat.',
+ notes:'B5q G5e A5e B5e G5e | A5q D5e E5e F#5e D5e | G5q E5e F#5e G5e D5e | C#5q B4e C#5e A4q | A4e B4e C#5e D5e E5e F#5e | G5q F#5q E5q | F#5q A4q C#5q | D5h. | D5q G4e F#4e G4q | E5q G4e F#4e G4q | D5q C5q B4q | A4e G4e F#4e G4e A4q | D4e E4e F#4e G4e A4e B4e | C5q B4q A4q | B4e D5e G4q F#4q | G4h.'},
+{id:'prelud',level:4,title:'Prelüd Do majör',sub:'İyi Düzenli Klavye I, BWV 846 · ilk dört ölçü · 1722',composer:'J. S. Bach',years:'1685–1750',key:0,keyName:'Do majör',time:[4,4],bpm:60,
+ tip:'Her ölçü tek bir akordur ve iki kez açılır. Elini akorun şekline koy, parmaklar sırayla düşsün.',
+ notes:[arp('C4 E4 G4 C5 E5'),arp('C4 D4 A4 D5 F5'),arp('B3 D4 G4 D5 F5'),arp('C4 E4 G4 C5 E5')].join(' | ')}
+];
+function hanon(pat){const sc=['C4','D4','E4','F4','G4','A4','B4','C5','D5','E5','F5','G5','A5'];const bars=[];for(let s=0;s<7;s++)bars.push(pat.map(o=>sc[s+o]+'s').join(' '));bars.push('C5h');return bars.join(' | ');}
+function arp(ch){const s=ch.split(' ');const one=[0,1,2,3,4,2,3,4].map(i=>s[i]+'s').join(' ');return one+' '+one;}
+const LEVELS={0:['ppp','Isınma'],1:['pp','İlk adımlar'],2:['p','Kolay'],3:['mp','Orta'],4:['mf','Gelişen'],5:['f','Meydan okuma']};
+
+const LET='CDEFGAB', SEMI={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const SOL={C:'Do',D:'Re',E:'Mi',F:'Fa',G:'Sol',A:'La',B:'Si'};
+const DUR={w:4,h:2,q:1,e:.5,s:.25};
+const SH_ORDER='FCGDAEB', FL_ORDER='BEADGCF';
+const SH_D=[38,35,39,36,33,37,34], FL_D=[34,37,33,36,32,35,31];
+const ACC_SYM={'1':'♯','-1':'♭','0':'♮'};
+
+function keyAccMap(k){const m={C:0,D:0,E:0,F:0,G:0,A:0,B:0};if(k>0)for(let i=0;i<k;i++)m[SH_ORDER[i]]=1;if(k<0)for(let i=0;i<-k;i++)m[FL_ORDER[i]]=-1;return m;}
+
+function prep(p){
+  const src=p.notes.replace(/\br e\b/g,'re');
+  const ms=[[]];
+  src.trim().split(/\s+/).forEach(tok=>{
+    if(tok==='|'){ms.push([]);return;}
+    const m=tok.match(/^(?:(r)|([A-G])([#bn]?)(\d))([whqes])(\.?)(~?)$/);
+    if(!m){console.warn('bad token',tok);return;}
+    const base=m[5], dot=!!m[6], dur=DUR[base]*(dot?1.5:1);
+    const n={base,dot,dur,rest:!!m[1],tie:!!m[7]};
+    if(!n.rest){
+      n.letter=m[2]; n.acc=m[3]==='#'?1:m[3]==='b'?-1:0; n.oct=+m[4];
+      n.d=n.oct*7+LET.indexOf(n.letter);
+      n.midi=(n.oct+1)*12+SEMI[n.letter]+n.acc;
+    }
+    ms[ms.length-1].push(n);
+  });
+  while(ms.length&&!ms[ms.length-1].length)ms.pop();
+  const full=p.time[0]*4/p.time[1], km=keyAccMap(p.key);
+  let beat=0; const ev=[];
+  ms.forEach((m,mi)=>{
+    const len=m.reduce((a,n)=>a+n.dur,0);
+    const off=(mi===0&&len<full-1e-6)?full-len:0;
+    m.start=beat; m.len=len; m.off=off; m.pickup=off>0;
+    let pos=0; const stA={};
+    m.forEach(n=>{
+      n.mi=mi; n.pos=pos+off; n.start=beat+pos; pos+=n.dur; n.idx=ev.length; ev.push(n);
+      n.hasAcc=false;
+      if(!n.rest){
+        const k=n.letter+n.oct, cur=(k in stA)?stA[k]:km[n.letter];
+        if(n.acc!==cur){n.hasAcc=true;stA[k]=n.acc;}
+      }
+    });
+    beat+=len;
+  });
+  ev.forEach((n,i)=>{if(n.tie&&ev[i+1]&&!ev[i+1].rest)ev[i+1].tied=true;});
+  p.ms=ms; p.events=ev; p.total=beat; p.full=full;
+  const mid=ev.filter(e=>!e.rest).map(e=>e.midi);
+  p.lo=Math.min(...mid); p.hi=Math.max(...mid);
+}
+PIECES.forEach(prep);
+
+/* ---------- State ---------- */
+const KEY='piyano-defteri-v1';
+let st={piece:'yildiz',tempo:{},names:true,count:false,metro:false,loop:false,learned:{}};
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
+
+let cur=PIECES.find(p=>p.id===st.piece)||PIECES[0];
+let sel=null;            // [a,b] measure range
+let stepEv=null;
+const $=id=>document.getElementById(id);
+const scoreEl=$('score'), kbdEl=$('kbd');
+
+/* ---------- Glyph metrics (music font) ---------- */
+const G_CLEF='\u{1D11E}', R_Q='\u{1D13D}', R_E='\u{1D13E}', R_S='\u{1D13F}';
+const GB={};
+function measureGlyphs(){
+  const ns='http://www.w3.org/2000/svg';
+  const s=document.createElementNS(ns,'svg');
+  s.setAttribute('width','300');s.setAttribute('height','300');
+  s.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden';
+  document.body.appendChild(s);
+  [G_CLEF,R_Q,R_E,R_S].forEach(ch=>{
+    const t=document.createElementNS(ns,'text');
+    t.setAttribute('x','0');t.setAttribute('y','0');t.setAttribute('font-size','100');t.setAttribute('class','mus');
+    t.textContent=ch; s.appendChild(t);
+    try{const b=t.getBBox(); if(b.height>5)GB[ch]={x:b.x,y:b.y,w:b.width,h:b.height};}catch(e){}
+  });
+  s.remove();
+}
+function glyph(ch,x,top,h,align){
+  const b=GB[ch]; if(!b)return null;
+  const fs=100*h/b.h, w=b.w*fs/100;
+  const lx=align==='left'?x:x-w/2;
+  return {svg:`<text class="mus" x="${(lx-b.x*fs/100).toFixed(1)}" y="${(top-b.y*fs/100).toFixed(1)}" font-size="${fs.toFixed(1)}">${ch}</text>`,w};
+}
+
+/* ---------- Score rendering ---------- */
+let S=11, noteEls=[], sysTop=[], sysH=[];
+const f1=v=>v.toFixed(1);
+
+function accPath(type,x,y){
+  const s=S;
+  if(type===1){ // sharp
+    return `<g class="ink"><rect x="${f1(x-s*.32)}" y="${f1(y-s*1.25)}" width="${f1(s*.11)}" height="${f1(s*2.4)}"/><rect x="${f1(x+s*.2)}" y="${f1(y-s*1.4)}" width="${f1(s*.11)}" height="${f1(s*2.4)}"/>`+
+      `<path d="M${f1(x-s*.62)} ${f1(y-s*.28)}L${f1(x+s*.62)} ${f1(y-s*.62)}L${f1(x+s*.62)} ${f1(y-s*.3)}L${f1(x-s*.62)} ${f1(y+.04*s)}Z"/>`+
+      `<path d="M${f1(x-s*.62)} ${f1(y+s*.62)}L${f1(x+s*.62)} ${f1(y+s*.28)}L${f1(x+s*.62)} ${f1(y+s*.6)}L${f1(x-s*.62)} ${f1(y+s*.94)}Z"/></g>`;
+  }
+  if(type===-1){ // flat
+    return `<g class="ink"><rect x="${f1(x-s*.42)}" y="${f1(y-s*1.7)}" width="${f1(s*.12)}" height="${f1(s*2.25)}"/>`+
+      `<path d="M${f1(x-s*.3)} ${f1(y+s*.55)}C${f1(x+s*.9)} ${f1(y-s*.05)} ${f1(x+s*.75)} ${f1(y-s*.95)} ${f1(x-s*.3)} ${f1(y-s*.2)}L${f1(x-s*.3)} ${f1(y+.02*s)}C${f1(x+s*.35)} ${f1(y-s*.55)} ${f1(x+s*.5)} ${f1(y-s*.05)} ${f1(x-s*.3)} ${f1(y+s*.38)}Z"/></g>`;
+  }
+  // natural
+  return `<g class="ink"><rect x="${f1(x-s*.38)}" y="${f1(y-s*1.3)}" width="${f1(s*.11)}" height="${f1(s*1.85)}"/><rect x="${f1(x+s*.27)}" y="${f1(y-s*.55)}" width="${f1(s*.11)}" height="${f1(s*1.85)}"/>`+
+    `<path d="M${f1(x-s*.38)} ${f1(y-s*.2)}L${f1(x+s*.38)} ${f1(y-s*.45)}L${f1(x+s*.38)} ${f1(y-s*.15)}L${f1(x-s*.38)} ${f1(y+s*.1)}Z"/>`+
+    `<path d="M${f1(x-s*.38)} ${f1(y+s*.45)}L${f1(x+s*.38)} ${f1(y+s*.2)}L${f1(x+s*.38)} ${f1(y+s*.5)}L${f1(x-s*.38)} ${f1(y+s*.75)}Z"/></g>`;
+}
+function flagPath(x,tip,up,k){
+  const s=S, dir=up?1:-1, y=tip+dir*k*s*.85;
+  return `<path class="ink" d="M${f1(x)} ${f1(y)}C${f1(x+s*.15)} ${f1(y+dir*s*1.1)} ${f1(x+s*1.3)} ${f1(y+dir*s*1.3)} ${f1(x+s*.95)} ${f1(y+dir*s*2.9)}C${f1(x+s*1.05)} ${f1(y+dir*s*1.9)} ${f1(x+s*.35)} ${f1(y+dir*s*1.55)} ${f1(x)} ${f1(y+dir*s*1.35)}Z"/>`;
+}
+function restSvg(n,x){
+  const s=S;
+  if(n.base==='w')return `<rect class="ink" x="${f1(x-s*.6)}" y="${f1(s)}" width="${f1(s*1.2)}" height="${f1(s*.5)}"/>`;
+  if(n.base==='h')return `<rect class="ink" x="${f1(x-s*.6)}" y="${f1(s*1.5)}" width="${f1(s*1.2)}" height="${f1(s*.5)}"/>`;
+  const map={q:[R_Q,s*.5,s*3],e:[R_E,s*1.1,s*1.9],s:[R_S,s*1.1,s*2.9]}[n.base];
+  const g=glyph(map[0],x,map[1],map[2]);
+  if(g)return g.svg;
+  if(n.base==='q')return `<path class="ink" d="M${f1(x-s*.3)} ${f1(s*.6)}L${f1(x+s*.45)} ${f1(s*1.5)}L${f1(x-s*.1)} ${f1(s*2.3)}L${f1(x+s*.45)} ${f1(s*3.3)}L${f1(x-s*.35)} ${f1(s*2.6)}L${f1(x+s*.05)} ${f1(s*1.6)}Z"/>`;
+  return `<circle class="ink" cx="${f1(x-s*.15)}" cy="${f1(s*1.6)}" r="${f1(s*.3)}"/><path class="sm" d="M${f1(x-s*.15)} ${f1(s*1.7)}L${f1(x+s*.4)} ${f1(s*1.5)}L${f1(x)} ${f1(s*3)}" fill="none"/>`;
+}
+function noteName(n){return SOL[n.letter]+(n.acc===1?'♯':n.acc===-1?'♭':'');}
+
+function render(){
+  const p=cur, W=Math.floor(scoreEl.clientWidth);
+  if(W<60)return;
+  S=W<560?8.5:W<860?10:11;
+  const s=S, rx=s*.64, ry=s*.46;
+  const M=Math.round(Math.max(14,s*1.4)), avail=W-2*M;
+  const kN=Math.abs(p.key);
+  const clefW=s*3.3, keyW=kN?kN*s*1.05+s*.6:s*.3, timeW=s*2.9;
+  const headFirst=clefW+keyW+timeW, headOther=clefW+keyW;
+  const padL=s*1.3, padR=s*.9;
+  p.events.forEach(n=>{n.sp=s*(2.1+2.0*Math.sqrt(n.dur))+(n.hasAcc?s*1.4:0)+(n.dot?s*.6:0);});
+  const nat=p.ms.map(m=>Math.max(s*6,padL+padR+m.reduce((a,n)=>a+n.sp,0)));
+  const systems=[]; let row=[], acc=0;
+  p.ms.forEach((m,i)=>{
+    const head=systems.length===0?headFirst:headOther;
+    if(row.length&&head+acc+nat[i]>avail){systems.push(row);row=[];acc=0;}
+    row.push(i);acc+=nat[i];
+  });
+  if(row.length)systems.push(row);
+
+  const yOf=d=>4*s-(d-30)*s/2;
+  const grpLen=p.time[1]===8?1.5:1;
+  const keyM=keyAccMap(p.key);
+  let out='', Y=0; sysTop=[]; sysH=[];
+
+  systems.forEach((mIdx,si)=>{
+    let minY=-s, maxY=5*s; const E=y=>{if(y<minY)minY=y;if(y>maxY)maxY=y;};
+    let body='', back='', top='';
+    const L=M, R=W-M;
+    for(let k=0;k<5;k++)body+=`<line class="st" x1="${L}" x2="${R}" y1="${f1(k*s)}" y2="${f1(k*s)}"/>`;
+    // clef
+    const cg=glyph(G_CLEF,L+s*.3,-s*1.65,s*7.45,'left');
+    if(cg)body+=cg.svg; else body+=`<text class="mus" x="${L+s*.3}" y="${f1(s*4.6)}" font-size="${f1(s*6.5)}">${G_CLEF}</text>`;
+    E(-s*1.7);E(s*5.9);
+    let x=L+clefW;
+    // key signature
+    if(kN){const ds=p.key>0?SH_D:FL_D;for(let i=0;i<kN;i++){body+=accPath(p.key>0?1:-1,x+s*.55+i*s*1.05,yOf(ds[i]));}x+=keyW;}else x+=keyW;
+    if(si===0){
+      const tx=x+s*1.2;
+      body+=`<text class="tsig" text-anchor="middle" x="${f1(tx)}" y="${f1(s*1.95)}" font-size="${f1(s*2.75)}">${p.time[0]}</text><text class="tsig" text-anchor="middle" x="${f1(tx)}" y="${f1(s*3.95)}" font-size="${f1(s*2.75)}">${p.time[1]}</text>`;
+      x+=timeW;
+    }
+    const natSum=mIdx.reduce((a,i)=>a+nat[i],0), room=R-x;
+    let fct=room/natSum;
+    if(si===systems.length-1&&systems.length>1&&natSum<room*.62)fct=1;
+    if(systems.length===1&&natSum<room*.5)fct=Math.min(fct,1.6);
+    const pills=[];
+    mIdx.forEach((mi,j)=>{
+      const m=p.ms[mi], mx=x, mw=nat[mi]*fct;
+      back+=`<rect class="msel" data-m="${mi}" x="${f1(mx)}" y="${f1(-s*1.5)}" width="${f1(mw)}" height="${f1(s*7)}"/>`;
+      pills.push([mi,mx]);
+      // positions
+      let slot=mx+padL*fct;
+      m.forEach(n=>{
+        n.sys=si;
+        n.x=n.rest?slot+s*.9:slot+(n.hasAcc?s*1.4:0)+rx+s*.15;
+        slot+=n.sp*fct;
+      });
+      // beam runs
+      const runs=[]; let run=[];
+      m.forEach(n=>{
+        n.beam=null;
+        const beamable=!n.rest&&(n.base==='e'||n.base==='s');
+        n.g=Math.floor((n.pos+1e-6)/grpLen);
+        if(beamable&&run.length&&run[0].g===n.g)run.push(n);
+        else{if(run.length>1)runs.push(run);run=beamable?[n]:[];}
+      });
+      if(run.length>1)runs.push(run);
+      m.forEach(n=>{if(!n.rest)n.up=n.d<34;});
+      runs.forEach(r=>{
+        const hi=Math.max(...r.map(n=>n.d)), lo=Math.min(...r.map(n=>n.d));
+        const up=(hi-34)<(34-lo); r.forEach(n=>{n.up=up;n.beam=r;});
+      });
+      // beam geometry
+      const beamSvg=[];
+      runs.forEach(r=>{
+        const up=r[0].up, xs=r.map(n=>up?n.x+rx*.9:n.x-rx*.9), ys=r.map(n=>yOf(n.d));
+        const dx=xs[xs.length-1]-xs[0]||1;
+        let slope=Math.max(-.14,Math.min(.14,(ys[ys.length-1]-ys[0])/dx))*.65;
+        let b0=up?Infinity:-Infinity;
+        r.forEach((n,i)=>{const v=ys[i]+(up?-3.3*s:3.3*s)-slope*(xs[i]-xs[0]);b0=up?Math.min(b0,v):Math.max(b0,v);});
+        const by=xv=>b0+slope*(xv-xs[0]);
+        r.forEach((n,i)=>{n.stemX=xs[i];n.tip=by(xs[i]);});
+        const T=s*.5, inw=up?1:-1;
+        const bar=(xa,xb,o)=>{const ya=by(xa)+o,yb=by(xb)+o;E(ya);E(yb);E(ya+inw*T);
+          return `<path class="ink" d="M${f1(xa)} ${f1(ya)}L${f1(xb)} ${f1(yb)}L${f1(xb)} ${f1(yb+inw*T)}L${f1(xa)} ${f1(ya+inw*T)}Z"/>`;};
+        beamSvg.push(bar(xs[0]-.6,xs[xs.length-1]+.6,0));
+        const o2=inw*s*.82;
+        r.forEach((n,i)=>{
+          if(n.base!=='s')return;
+          if(i+1<r.length&&r[i+1].base==='s')beamSvg.push(bar(xs[i]-.6,xs[i+1]+.6,o2));
+          else if(!(i>0&&r[i-1].base==='s')){
+            if(i>0)beamSvg.push(bar(xs[i]-s*1.15,xs[i]+.6,o2)); else beamSvg.push(bar(xs[i]-.6,xs[i]+s*1.15,o2));
+          }
+        });
+      });
+      // notes
+      m.forEach(n=>{
+        let g='';
+        if(n.rest){
+          g+=`<rect class="glow" x="${f1(n.x-s*.9)}" y="${f1(s*.3)}" width="${f1(s*1.8)}" height="${f1(s*3.4)}" rx="${f1(s*.6)}"/>`+restSvg(n,n.x);
+          body+=`<g class="n r" data-i="${n.idx}">${g}</g>`; return;
+        }
+        const y=yOf(n.d);
+        g+=`<rect x="${f1(n.x-s*1.5)}" y="${f1(y-s*2.6)}" width="${f1(s*3)}" height="${f1(s*5.2)}" fill="transparent"/>`;
+        g+=`<circle class="glow" cx="${f1(n.x)}" cy="${f1(y)}" r="${f1(s*1.25)}"/>`;
+        // ledgers
+        const lw=rx+s*.55;
+        if(n.d<=28)for(let l=28;l>=n.d;l-=2)g+=`<line class="lg" x1="${f1(n.x-lw)}" x2="${f1(n.x+lw)}" y1="${f1(yOf(l))}" y2="${f1(yOf(l))}"/>`;
+        if(n.d>=40)for(let l=40;l<=n.d;l+=2)g+=`<line class="lg" x1="${f1(n.x-lw)}" x2="${f1(n.x+lw)}" y1="${f1(yOf(l))}" y2="${f1(yOf(l))}"/>`;
+        if(n.hasAcc)g+=accPath(n.acc,n.x-rx-s*.85,y);
+        const hollow=n.base==='w'||n.base==='h';
+        g+=`<ellipse class="${hollow?'hh':'hd'}" cx="${f1(n.x)}" cy="${f1(y)}" rx="${f1(rx)}" ry="${f1(ry)}" transform="rotate(-20 ${f1(n.x)} ${f1(y)})"${hollow?` stroke-width="${f1(s*.17)}"`:''}/>`;
+        E(y-s*.6);E(y+s*.6);
+        if(n.base!=='w'){
+          let sx,tip;
+          if(n.beam){sx=n.stemX;tip=n.tip;}
+          else{
+            sx=n.up?n.x+rx*.9:n.x-rx*.9;
+            tip=n.up?y-3.4*s:y+3.4*s;
+            if(n.up&&tip>2*s)tip=2*s;
+            if(!n.up&&tip<2*s)tip=2*s;
+          }
+          E(tip);
+          g+=`<line class="sm" x1="${f1(sx)}" x2="${f1(sx)}" y1="${f1(y+(n.up?-s*.15:s*.15))}" y2="${f1(tip)}"/>`;
+          if(!n.beam&&(n.base==='e'||n.base==='s')){
+            g+=flagPath(sx,tip,n.up,0); if(n.base==='s')g+=flagPath(sx,tip,n.up,1);
+            E(tip+(n.up?1:-1)*s*3.8);
+          }
+        }
+        if(n.dot){const onLine=((n.d-30)%2+2)%2===0;g+=`<circle class="ink" cx="${f1(n.x+rx+s*.6)}" cy="${f1(onLine?y-s*.5:y)}" r="${f1(s*.2)}"/>`;}
+        n._y=y;
+        body+=`<g class="n" data-i="${n.idx}">${g}%%NAME${n.idx}%%</g>`;
+      });
+      body+=beamSvg.join('');
+      // barline
+      const bx=mx+mw, last=mi===p.ms.length-1;
+      if(last)body+=`<line class="bl" x1="${f1(bx-s*.85)}" x2="${f1(bx-s*.85)}" y1="0" y2="${f1(4*s)}"/><rect class="ink" x="${f1(bx-s*.48)}" y="0" width="${f1(s*.48)}" height="${f1(4*s)}"/>`;
+      else body+=`<line class="bl" x1="${f1(bx)}" x2="${f1(bx)}" y1="0" y2="${f1(4*s)}"/>`;
+      x+=mw;
+    });
+    // ties
+    mIdx.forEach(mi=>p.ms[mi].forEach(n=>{
+      if(!n.tie||n.rest)return;
+      const nx=p.events[n.idx+1]; if(!nx)return;
+      const same=mIdx.includes(nx.mi);
+      const x1=n.x+rx*.7, x2=same?nx.x-rx*.7:R-s*.3;
+      const below=n.up, y=yOf(n.d)+(below?s*.6:-s*.6);
+      const h=(below?1:-1)*Math.min(s*1.3,(x2-x1)*.16+s*.35), mxp=(x1+x2)/2;
+      body+=`<path class="ink" d="M${f1(x1)} ${f1(y)}Q${f1(mxp)} ${f1(y+h*1.35)} ${f1(x2)} ${f1(y)}Q${f1(mxp)} ${f1(y+h*1.0)} ${f1(x1)} ${f1(y)}Z"/>`;
+      E(y+h);
+    }));
+    // names row
+    const nameY=Math.max(maxY,4*s)+s*1.9;
+    body=body.replace(/%%NAME(\d+)%%/g,(_,i)=>{
+      const n=p.events[+i];
+      return st.names?`<text class="nm" text-anchor="middle" x="${f1(n.x)}" y="${f1(nameY)}" font-size="${f1(Math.max(10,s*1.08))}">${noteName(n)}</text>`:'';
+    });
+    // measure pills
+    const pH=Math.max(20,s*1.9), pW=Math.max(26,s*2.6), pY=Math.min(minY,-s)-pH-s*.5;
+    pills.forEach(([mi,mx])=>{
+      const m=p.ms[mi], lbl=m.pickup?'ön':(p.ms[0].pickup?mi:mi+1);
+      const px=mx+s*.3;
+      top+=`<g class="mnum" data-m="${mi}"><rect x="${f1(px-6)}" y="${f1(pY-6)}" width="${f1(pW+12)}" height="${f1(pH+12)}" fill="transparent"/><rect class="pill" x="${f1(px)}" y="${f1(pY)}" width="${f1(pW)}" height="${f1(pH)}" rx="${f1(pH/2)}"/><text text-anchor="middle" x="${f1(px+pW/2)}" y="${f1(pY+pH*.68)}" font-size="${f1(Math.max(11,s*1.05))}">${lbl}</text></g>`;
+    });
+    const sTop=pY-s*.6, sBot=(st.names?nameY+s*.9:Math.max(maxY,4*s)+s*1.4)+s*.8;
+    const offY=Y-sTop;
+    sysTop.push(Y); sysH.push(sBot-sTop);
+    out+=`<g transform="translate(0 ${f1(offY)})">${back}${body}${top}</g>`;
+    Y+=sBot-sTop;
+  });
+  scoreEl.innerHTML=`<svg width="${W}" height="${Math.ceil(Y)}" viewBox="0 0 ${W} ${Math.ceil(Y)}" xmlns="http://www.w3.org/2000/svg">${out}</svg>`;
+  noteEls=[]; scoreEl.querySelectorAll('.n').forEach(el=>{noteEls[+el.dataset.i]=el;});
+  activeEl=null;
+  applySel();
+  if(stepEv)setActive(stepEv);
+}
+
+/* ---------- Keyboard ---------- */
+let keyEls={};
+function renderKbd(){
+  const p=cur;
+  let lo=Math.min(60,12*Math.floor(p.lo/12)), hi=Math.max(83,12*Math.floor(p.hi/12)+11);
+  const whites=[]; for(let m=lo;m<=hi;m++)if([0,2,4,5,7,9,11].includes(m%12))whites.push(m);
+  const W=kbdEl.clientWidth, ww=W/whites.length, bw=ww*.6;
+  let h=''; keyEls={};
+  whites.forEach((m,i)=>{
+    const l='C D EF G A B'[m%12], name=SOL[l]+(m%12===0?(Math.floor(m/12)-1):'');
+    h+=`<div class="kw${m%12===0?' c':''}${m===60?' mid':''}" data-m="${m}" style="left:${(i*ww).toFixed(2)}px;width:${(ww+0.5).toFixed(2)}px">${ww>26?name:''}</div>`;
+    if([0,2,5,7,9].includes(m%12)&&m+1<=hi)h+=`<div class="kb" data-m="${m+1}" style="left:${((i+1)*ww-bw/2).toFixed(2)}px;width:${bw.toFixed(2)}px"></div>`;
+  });
+  kbdEl.innerHTML=h;
+  kbdEl.querySelectorAll('[data-m]').forEach(el=>{keyEls[+el.dataset.m]=el;});
+  if(activeMidi!=null&&keyEls[activeMidi])keyEls[activeMidi].classList.add('on');
+}
+kbdEl.addEventListener('pointerdown',e=>{
+  const k=e.target.closest('[data-m]'); if(!k)return;
+  e.preventDefault(); ensureAudio(); playOne(+k.dataset.m,.9);
+  k.classList.add('down'); setTimeout(()=>k.classList.remove('down'),220);
+});
+
+/* ---------- Audio ---------- */
+let ctx=null, comp=null, wave=null, master=null, tapGain=null, unlocked=false;
+function silentWav(){
+  const n=1600,b=new Uint8Array(44+n),dv=new DataView(b.buffer),w=(o,s)=>{for(let i=0;i<s.length;i++)b[o+i]=s.charCodeAt(i);};
+  w(0,'RIFF');dv.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);
+  dv.setUint32(24,8000,true);dv.setUint32(28,8000,true);dv.setUint16(32,1,true);dv.setUint16(34,8,true);w(36,'data');dv.setUint32(40,n,true);b.fill(128,44);
+  let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return 'data:audio/wav;base64,'+btoa(s);
+}
+function ensureAudio(){
+  if(!ctx){
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
+    try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
+    ctx=new AC();
+    comp=ctx.createDynamicsCompressor(); comp.threshold.value=-14; comp.ratio.value=4; comp.connect(ctx.destination);
+    tapGain=ctx.createGain(); tapGain.connect(comp);
+    const amps=[0,1,.52,.3,.2,.13,.08,.05,.035,.02,.012];
+    wave=ctx.createPeriodicWave(new Float32Array(amps.length),new Float32Array(amps));
+  }
+  if(!unlocked){
+    unlocked=true;
+    try{const a=new Audio(silentWav());a.setAttribute('playsinline','');a.volume=0.01;a.play().catch(()=>{});}catch(e){}
+    try{const b=ctx.createBuffer(1,1,22050),src=ctx.createBufferSource();src.buffer=b;src.connect(ctx.destination);src.start(0);}catch(e){}
+  }
+  if(ctx.state!=='running')ctx.resume();
+}
+function pianoNote(midi,t,dur,dest,vel){
+  const f=440*Math.pow(2,(midi-69)/12);
+  const o=ctx.createOscillator(); o.setPeriodicWave(wave); o.frequency.value=f;
+  const o2=ctx.createOscillator(); o2.type='sine'; o2.frequency.value=f*2.002;
+  const g2=ctx.createGain(); g2.gain.value=.1;
+  const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=.6;
+  lp.frequency.setValueAtTime(Math.min(f*9,10000),t); lp.frequency.exponentialRampToValueAtTime(Math.max(f*2.5,700),t+.7);
+  const g=ctx.createGain();
+  o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(dest);
+  const peak=.3*(vel||.85), tau=Math.max(.35,Math.min(1.6,.9+(72-midi)*.03));
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+.008);
+  g.gain.setTargetAtTime(0,t+.012,tau);
+  const end=t+Math.max(.08,dur); g.gain.setTargetAtTime(0,end,.07);
+  o.start(t); o2.start(t); o.stop(end+.6); o2.stop(end+.6);
+}
+function click(t,accent,dest){
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type='sine'; o.frequency.value=accent?1760:1180;
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(accent?.35:.22,t+.003); g.gain.exponentialRampToValueAtTime(.0001,t+.06);
+  o.connect(g); g.connect(dest); o.start(t); o.stop(t+.08);
+}
+function playOne(midi,dur){if(!ctx)return;pianoNote(midi,ctx.currentTime+.01,dur,tapGain,.85);}
+
+/* ---------- Playback ---------- */
+let playing=false, raf=0, tl=[], tlPtr=0, passEnd=0, wakeLock=null, activeEl=null, activeMidi=null;
+const bpm=()=>Math.round(cur.bpm*(st.tempo[cur.id]||100)/100);
+const range=()=>sel?sel:[0,cur.ms.length-1];
+function rangeEvents(){const [a,b]=range();return cur.events.filter(e=>e.mi>=a&&e.mi<=b);}
+
+function schedulePass(t0){
+  const spq=60/bpm(), [a,b]=range(), base=cur.ms[a].start;
+  rangeEvents().forEach(e=>{
+    const t=t0+(e.start-base)*spq, d=e.dur*spq;
+    const contd=e.tied&&e.idx>0&&cur.events[e.idx-1].mi>=a;
+    if(!e.rest&&!contd){
+      let dd=e.dur,k=e.idx;
+      while(cur.events[k].tie&&cur.events[k+1]&&cur.events[k+1].mi<=b){k++;dd+=cur.events[k].dur;}
+      pianoNote(e.midi,t,dd*spq*.93,master,.85);
+    }
+    tl.push({t,end:t+d,e});
+  });
+  if(st.metro){
+    const unit=4/cur.time[1];
+    for(let mi=a;mi<=b;mi++){
+      const m=cur.ms[mi];
+      for(let k=0;k*unit<cur.full-1e-6;k++){
+        const pos=k*unit-m.off;
+        if(pos>-1e-6&&pos<m.len-1e-6)click(t0+(m.start-base+pos)*spq,k===0,master);
+      }
+    }
+  }
+  const lastM=cur.ms[b];
+  return t0+(lastM.start+lastM.len-base)*spq;
+}
+function play(){
+  ensureAudio(); if(!ctx)return;
+  if(playing){stop();return;}
+  stepEv=null; updStep();
+  playing=true; updPlay();
+  master=ctx.createGain(); master.connect(comp);
+  tl=[]; tlPtr=0;
+  let t=ctx.currentTime+.15;
+  if(st.count){
+    const spq=60/bpm(), unit=4/cur.time[1], m0=cur.ms[range()[0]];
+    const len=cur.full+m0.off; let k=0;
+    for(;k*unit<len-1e-6;k++){
+      const tt=t+k*unit*spq, beatInBar=Math.round(((k*unit)%cur.full)/unit);
+      click(tt,beatInBar===0,master);
+      tl.push({t:tt,end:tt+unit*spq,count:beatInBar+1});
+    }
+    t+=len*spq;
+  }
+  passEnd=schedulePass(t);
+  try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{wakeLock=w;}).catch(()=>{});}catch(e){}
+  raf=requestAnimationFrame(tick);
+}
+function stop(){
+  playing=false; cancelAnimationFrame(raf);
+  if(master){const m=master;try{m.gain.setTargetAtTime(0,ctx.currentTime,.02);}catch(e){}setTimeout(()=>{try{m.disconnect();}catch(e){}},400);}
+  master=null; tl=[]; setActive(null); $('countOv').hidden=true; updPlay();
+  try{wakeLock&&wakeLock.release();}catch(e){} wakeLock=null;
+}
+function tick(){
+  if(!playing)return;
+  const now=ctx.currentTime;
+  if(now>passEnd-.25){
+    if(st.loop){passEnd=schedulePass(passEnd+60/bpm());}
+    else if(now>passEnd+.1){stop();return;}
+  }
+  while(tlPtr<tl.length&&tl[tlPtr].end<=now)tlPtr++;
+  const c=(tlPtr<tl.length&&tl[tlPtr].t<=now)?tl[tlPtr]:null;
+  const ov=$('countOv');
+  if(c&&c.count){ov.textContent=c.count;ov.hidden=false;setActive(null);}
+  else{ov.hidden=true;setActive(c?c.e:null);}
+  if(tlPtr>200){tl=tl.slice(tlPtr);tlPtr=0;}
+  raf=requestAnimationFrame(tick);
+}
+function setActive(e){
+  const el=e?noteEls[e.idx]:null;
+  if(activeEl!==el){
+    if(activeEl)activeEl.classList.remove('on');
+    if(el)el.classList.add('on');
+    activeEl=el; if(e)ensureVisible(e);
+  }
+  const midi=e&&!e.rest?e.midi:null;
+  if(midi!==activeMidi){
+    if(activeMidi!=null&&keyEls[activeMidi])keyEls[activeMidi].classList.remove('on');
+    if(midi!=null&&keyEls[midi])keyEls[midi].classList.add('on');
+    activeMidi=midi;
+  }
+}
+const reduceMotion=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function ensureVisible(e){
+  const t=sysTop[e.sys], h=sysH[e.sys]; if(t==null)return;
+  const s0=scoreEl.scrollTop, vh=scoreEl.clientHeight;
+  if(t<s0||t+h>s0+vh)scoreEl.scrollTo({top:Math.max(0,t-4),behavior:reduceMotion?'auto':'smooth'});
+}
+
+/* ---------- Step mode & taps ---------- */
+function stepGo(dir){
+  ensureAudio(); if(!ctx)return;
+  if(playing)stop();
+  const evs=rangeEvents().filter(e=>!e.rest&&!e.tied); if(!evs.length)return;
+  let i=evs.indexOf(stepEv);
+  i=i<0?(dir>0?0:evs.length-1):(i+dir+evs.length)%evs.length;
+  stepEv=evs[i];
+  playOne(stepEv.midi,Math.max(.4,stepEv.dur*60/bpm()));
+  setActive(stepEv); updStep();
+}
+function updStep(){
+  const evs=rangeEvents().filter(e=>!e.rest&&!e.tied), i=evs.indexOf(stepEv);
+  $('stLbl').textContent=i<0?'Adım adım':`${i+1} / ${evs.length}`;
+}
+let tapTimer=0;
+scoreEl.addEventListener('click',ev=>{
+  const mn=ev.target.closest('.mnum');
+  if(mn){pickMeasure(+mn.dataset.m);return;}
+  const g=ev.target.closest('.n'); if(!g)return;
+  const e=cur.events[+g.dataset.i]; if(!e||e.rest)return;
+  ensureAudio(); if(!ctx)return;
+  playOne(e.midi,Math.max(.45,e.dur*60/bpm()));
+  if(!playing){
+    stepEv=(sel&&(e.mi<sel[0]||e.mi>sel[1]))?null:e;
+    setActive(e); updStep();
+  }
+});
+
+/* ---------- Measure range ---------- */
+function pickMeasure(mi){
+  if(playing)stop();
+  if(!sel)sel=[mi,mi];
+  else if(sel[0]===sel[1]){ if(mi===sel[0])sel=null; else sel=[Math.min(mi,sel[0]),Math.max(mi,sel[0])]; }
+  else sel=[mi,mi];
+  if(stepEv&&sel&&(stepEv.mi<sel[0]||stepEv.mi>sel[1])){stepEv=null;setActive(null);}
+  applySel(); updStep();
+}
+function applySel(){
+  scoreEl.querySelectorAll('.msel,.mnum').forEach(el=>{
+    const m=+el.dataset.m; el.classList.toggle('sel',!!sel&&m>=sel[0]&&m<=sel[1]);
+  });
+  const box=$('rangeBox');
+  if(!sel){box.innerHTML='<b>Tüm parça</b><span>Bir bölüm çalışmak için ölçü numaralarına dokun.</span>';}
+  else{
+    const lbl=mi=>cur.ms[mi].pickup?'ön':(cur.ms[0].pickup?mi:mi+1);
+    const t=sel[0]===sel[1]?`Ölçü ${lbl(sel[0])}`:`Ölçü ${lbl(sel[0])}–${lbl(sel[1])}`;
+    box.innerHTML=`<b>${t}</b><span>${sel[0]===sel[1]?'Bitiş için başka bir ölçüye dokun.':'Bu bölüm çalınır.'}</span><button id="clrSel">Tüm parça</button>`;
+    $('clrSel').onclick=()=>{sel=null;applySel();updStep();};
+  }
+}
+
+/* ---------- UI ---------- */
+function buildList(){
+  let h='';
+  [0,1,2,3,4,5].forEach(lv=>{
+    h+=`<div class="lvl"><span class="dyn">${LEVELS[lv][0]}</span>${LEVELS[lv][1]}</div>`;
+    PIECES.filter(p=>p.level===lv).forEach(p=>{
+      h+=`<button class="item" data-id="${p.id}" aria-current="${p===cur}"><span class="t">${p.title}</span><span class="c">${p.composer} · ${p.keyName} · ${p.time[0]}/${p.time[1]}</span><span class="ck${st.learned[p.id]?' yes':''}">✓</span></button>`;
+    });
+  });
+  $('list').innerHTML=h;
+  const n=PIECES.filter(p=>st.learned[p.id]).length;
+  $('progTxt').textContent=`Öğrenilen ${n} / ${PIECES.length}`;
+  $('progBar').style.width=(n/PIECES.length*100)+'%';
+}
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('.item'); if(!b)return;
+  const p=PIECES.find(x=>x.id===b.dataset.id); if(p&&p!==cur)selectPiece(p);
+});
+function selectPiece(p){
+  if(playing)stop();
+  cur=p; st.piece=p.id; save();
+  sel=null; stepEv=null; activeMidi=null; activeEl=null;
+  buildList(); fillHead(); renderKbd(); render(); updStep();
+  scoreEl.scrollTop=0;
+  const it=document.querySelector(`.item[data-id="${p.id}"]`); if(it&&it.scrollIntoView)it.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function fillHead(){
+  const p=cur;
+  $('hDyn').textContent=LEVELS[p.level][0];
+  $('hLvl').textContent=p.level===0?'Isınma · teknik':`Seviye ${p.level} · ${LEVELS[p.level][1]}`;
+  $('hTitle').textContent=p.title;
+  $('hBy').innerHTML=`<b>${p.composer}</b> (${p.years}) · ${p.sub}`;
+  $('cKey').textContent=p.keyName;
+  $('cTime').textContent=`${p.time[0]}/${p.time[1]} · ${p.ms.length} ölçü`;
+  $('tip').textContent=p.tip;
+  $('learnBtn').setAttribute('aria-pressed',!!st.learned[p.id]);
+  $('learnBtn').textContent=st.learned[p.id]?'✓ Öğrenildi':'Öğrendim';
+  const pct=st.tempo[p.id]||100; $('tempo').value=pct; updTempo();
+}
+function updTempo(){$('tempoOut').textContent=`♩ = ${bpm()} · %${st.tempo[cur.id]||100}`;}
+function updPlay(){
+  const b=$('playBtn'); b.classList.toggle('on',playing);
+  $('playTxt').textContent=playing?'Durdur':'Çal';
+  b.setAttribute('aria-label',playing?'Durdur':'Çal');
+  $('playIco').innerHTML=playing?'<rect x="4.5" y="4.5" width="11" height="11" rx="1.5"/>':'<path d="M5 3.5v13l11-6.5z"/>';
+}
+function bindToggle(id,key,after){
+  const b=$(id); b.setAttribute('aria-pressed',!!st[key]);
+  b.onclick=()=>{st[key]=!st[key];b.setAttribute('aria-pressed',st[key]);save();after&&after();};
+}
+$('playBtn').onclick=play;
+$('stNext').onclick=()=>stepGo(1);
+$('stPrev').onclick=()=>stepGo(-1);
+$('tempo').oninput=e=>{st.tempo[cur.id]=+e.target.value;save();updTempo();};
+$('learnBtn').onclick=()=>{st.learned[cur.id]=!st.learned[cur.id];save();fillHead();buildList();};
+bindToggle('tLoop','loop');
+bindToggle('tNames','names',render);
+bindToggle('tCount','count');
+bindToggle('tMetro','metro');
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.code==='Space'){e.preventDefault();play();}
+  else if(e.key==='ArrowRight')stepGo(1);
+  else if(e.key==='ArrowLeft')stepGo(-1);
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)stop();});
+
+let lastW=0,lastKW=0,rq=0;
+const ro=new ResizeObserver(()=>{
+  cancelAnimationFrame(rq);
+  rq=requestAnimationFrame(()=>{
+    const w=scoreEl.clientWidth,kw=kbdEl.clientWidth;
+    if(w!==lastW){lastW=w;render();}
+    if(kw!==lastKW){lastKW=kw;renderKbd();}
+  });
+});
+
+/* ---------- Boot ---------- */
+measureGlyphs();
+$('brandSub').textContent=`Sol anahtarı · ${PIECES.filter(p=>p.level>0).length} parça, ${PIECES.filter(p=>p.level===0).length} ısınma`;
+buildList(); fillHead(); applySel(); updStep(); updPlay();
+ro.observe(scoreEl); ro.observe(kbdEl);
+renderKbd(); render();
+if(document.fonts&&document.fonts.load){
+  Promise.race([
+    Promise.all([document.fonts.load('100px "Noto Music"','\u{1D11E}\u{1D13D}\u{1D13E}\u{1D13F}'),document.fonts.load('700 30px "Bodoni Moda"','34')]),
+    new Promise(r=>setTimeout(r,3000))
+  ]).then(()=>{measureGlyphs();render();}).catch(()=>{});
+}
+})();
+</script>
+
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {}));</script>
+</body></html>
