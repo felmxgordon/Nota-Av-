@@ -1,6 +1,6 @@
 // Solfej Defteri: internet varken her zaman en yeni sürüm, yokken kayıtlı sürüm.
-var CACHE = "solfej-defteri-v22";
-var FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
+var CACHE = "solfej-defteri-v22b";
+var FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png?v=22", "icon-192.png?v=22", "icon-512.png?v=22"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
