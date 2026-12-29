@@ -123,6 +123,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .apt .door small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
 .apt .ground{border-bottom:5px solid var(--text)}
 .hoca{border-left:5px solid var(--gold);background:var(--gold-soft)}
+.fb{white-space:pre-line}
 .uyari{background:var(--warn);color:var(--warn-text);padding:9px 12px;border-radius:10px;font-size:15px;border-left:4px solid #c9a227}
 .pill{display:inline-block;font-size:12px;padding:3px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
 kbd{font-family:var(--music);font-size:18px}
@@ -405,7 +406,8 @@ const TOPICS=[
   {id:'gam',name:'Gamlar · Minör çeşitleri · Sansible'},
   {id:'arpej',name:'Arpejler'},
   {id:'fa',name:'4. çizgi Fa anahtarı'},
-  {id:'besteci',name:'Besteciler ve dönemler'}
+  {id:'besteci',name:'Besteciler ve dönemler'},
+  {id:'zeka',name:'Düşündüren sorular (karışık)'}
 ];
 const APT=[
   {k:1,maj:'Sol Majör',min:'Mi minör',don:'1 diyez · Fa♯',majT:'SolM',minT:'Mim'},
@@ -456,9 +458,10 @@ function autoTraps(prompt,correct){
   [-1,1].forEach(dl=>out.push(nameOfLA(l+dl,a)));
   return out.filter(x=>x!==correct);
 }
+const ODDNM=/(^|[–\s])(Mi♯|Si♯|Fa♭|Do♭)($|[–\s])/;
 function mc(topic,prompt,correct,wrongs,explain,extra){
-  const k=LVL==='zor'?5:3;const W=shuffle([...new Set(wrongs)].filter(w=>w!==correct));
-  const T=shuffle([...new Set([...((extra&&extra.traps)||[]),...autoTraps(prompt,correct)])].filter(w=>w!==correct&&w!=null));
+  const k=LVL==='zor'?5:3;const odd=ODDNM.test(String(correct))?()=>true:w=>!ODDNM.test(String(w));const W=shuffle([...new Set(wrongs)].filter(w=>w!==correct&&odd(w)));
+  const T=shuffle([...new Set([...((extra&&extra.traps)||[]),...autoTraps(prompt,correct)])].filter(w=>w!==correct&&w!=null&&odd(w)));
   const lc=x=>String(x).toLocaleLowerCase('tr-TR');const seen=new Set([lc(correct)]);const pool=[];
   [...T.slice(0,LVL==='zor'?3:2),...W,...T.slice(3)].forEach(x=>{const kx=lc(x);if(!seen.has(kx)&&pool.length<k){seen.add(kx);pool.push(x)}});
   const opts=shuffle([correct].concat(pool));
@@ -852,7 +855,7 @@ let view='ana';
 function go(v){stopAll();if(typeof clearQT==='function')clearQT();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-const APP_VER='23 · 29.12.2026';
+const APP_VER='24 · 29.12.2026';
 async function forceUpdate(){
   toast('Güncelleniyor…');
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
@@ -868,6 +871,7 @@ RENDER.ana=function(){
   const st=store.get('stats',{});const total=Object.values(st).reduce((a,t)=>a+t.n,0);
   v.append(h('div',{class:'hero'},h('div',{class:'row',style:'justify-content:space-between'},h('div',null,h('b',null,String(streak())),h('div',{class:'small'},'gün üst üste çalışma')),h('div',{style:'text-align:right'},h('b',null,String(total)),h('div',{class:'small'},'cevaplanan soru')))));
   v.append(h('button',{class:'btn primary big',on:{click:()=>{go('test');startQuiz(TOPICS.map(t=>t.id),30)}}},ic('pencil'),'Karışık tekrar · 30 soru'));
+  v.append(h('button',{class:'btn big',style:'margin-top:8px;width:100%',on:{click:()=>{go('test');startQuiz(['zeka'],20)}}},ic('spark'),'Düşündüren sorular · 20 soru'));
   v.append(examCard());
   v.append(h('div',{class:'card hoca'},h('div',{style:'font-weight:700'},'Tonalite apartmanı'),h('div',{class:'small muted',style:'margin:4px 0 8px'},'Do M – La m · Sol M – Mi m (Fa♯) · Fa M – Re m (Si♭). Bu sıralamaya dikkat, arada karıştırabilirsin!'),
     h('div',{class:'grid2'},h('button',{class:'btn',on:{click:()=>{go('konu');const d=[...document.querySelectorAll('#v-konu details')].find(x=>x.textContent.includes('Tonalite apartmanı'));if(d){d.open=true;d.scrollIntoView({behavior:'smooth'})}}}},ic('building'),'Apartmanı gör'),h('button',{class:'btn primary',on:{click:()=>{go('test');startQuiz(['tonalite'],20)}}},'20 soru'))));
@@ -1372,9 +1376,9 @@ function drawQ(){
   v.append(h('div',{class:'bar',style:'margin:8px 0'},h('i',{style:`width:${100*quiz.i/quiz.qs.length}%`})));
   const card=h('div',{class:'card'});v.append(card);
   if(q._re)card.append(h('div',{class:'pill',style:'background:var(--accent-soft);color:var(--accent);margin-bottom:6px'},'🔁 Tekrar: bu soruyu kaçırmıştın — şimdi doğrusunu bul!'));
-  card.append(h('div',{style:'font-size:18px;font-weight:700;line-height:1.35'},q.prompt));
+  card.append(h('div',{style:'font-size:18px;font-weight:700;line-height:1.4;white-space:pre-line'},q.prompt));
   let box=null;
-  if(q.staff){box=staffBox(q.staff.items,q.staff.o);card.append(box)}
+  if(q.staff){box=fitBox(q.staff.items,q.staff.o);card.append(box)}
   if(q.play){card.append(h('button',{class:'play',style:'margin-top:4px',on:{click:()=>playItems(q.play.items,{bpm:q.play.bpm,countIn:q.play.countIn,onNote:i=>box&&box.svg.hl(i)})}},'▶ Dinle'))}
   let answered=false;
   if(q._hint)card.insertBefore(h('div',{class:'uyari small',style:'margin:8px 0'},'💡 İkinci şans: ',q._hint),card.children[1]);
@@ -1418,7 +1422,7 @@ function drawQ(){
     card.append(opts);
   }
   if(q.autoplay&&q.play)setTimeout(()=>{if(quiz&&quiz.qs[quiz.i]===q)playItems(q.play.items,{bpm:q.play.bpm,countIn:q.play.countIn})},400);
-  if(quiz.timed){const lim=(({order:30,write:30,ivid:25,scale:60,ecs:45,bars:30})[q.type]||20)*1000,t0=Date.now();
+  if(quiz.timed){const lim=(q.time||({order:30,write:30,ivid:25,scale:60,ecs:45,bars:30})[q.type]||20)*1000,t0=Date.now();
     // süre: sayı + yeşilden kırmızıya dönen çubuk; son 5 sn yanıp söner
     const bi=h('i',{style:'width:100%;transition:width .1s linear'}),num=h('b',null,Math.round(lim/1000)+' sn');const tb=h('div',{class:'qtime'},h('div',{class:'bar'},bi),num);card.insertBefore(tb,card.children[1]);qTimeEl=tb;
     if(document.documentElement.classList.contains('tv')){const nb=document.querySelector('nav.tabbar');if(nb)tb.style.top=nb.offsetHeight+'px'}
@@ -1724,6 +1728,168 @@ function artTrap(){const q=pick([['Staccato ile tenuto arasındaki fark?','Stacc
  W(HARD,'bilesik',bilTrap,.45);W(GEN,'bilesik',bilTrap,.2);
  W(HARD,'artik',artTrap,.3);W(GEN,'artik',artTrap,.15);}
 
+// =============== Düşündüren sorular (v24, Emre: "zeka dolu, düşündüren, arada bıraktıran") ===============
+{
+const ROM=['I','II','III'];
+const LBL=s=>{const t=[0,1,2].filter(i=>s[i]);if(!t.length)return 'Hiçbiri';if(t.length===3)return 'I, II ve III';if(t.length===1)return 'Yalnız '+ROM[t[0]];return ROM[t[0]]+' ve '+ROM[t[1]]};
+const ALLSETS=[...Array(8).keys()].map(m=>[0,1,2].map(i=>!!(m>>i&1)));
+const IVSW={m2:'M2',M2:'m2',m3:'M3',M3:'m3',T4:'M3'};
+const TYN={maj:'majör',nat:'doğal minör',arm:'armonik minör',mel:'melodik minör'};
+const okN=x=>x&&!((x.a===1&&(letterOf(x.d)===2||letterOf(x.d)===6))||(x.a===-1&&(letterOf(x.d)===0||letterOf(x.d)===3)));
+const nmK=(x,key)=>{const l=letterOf(x.d);if(!x.a&&((key===1&&l===3)||(key===-1&&l===6)))return nm(x)+'♮';return nm(x)};
+const root=T=>T.name.split(' ')[0];
+const subj=t=>t.split(' ').slice(0,-2).join(' ');
+const PERDE={1:'yarım perde',2:'1 perde',3:'1,5 perde',4:'2 perde',5:'2,5 perde',6:'3 perde'};
+const fq=x=>{const w=Math.floor(x+1e-9),f=Math.round((x-w)*4);return (w||!f?String(w):'')+(['','¼','½','¾'][f])};
+const lcj=ps=>ps.map((p,i)=>i?p.toLocaleLowerCase('tr-TR'):p).join(' + ');
+
+// ---- İfade üreticileri: {t: metin, ok: doğru mu, why: açıklama}
+function S_iv(){let a,b,iv;for(let g=0;g<40;g++){a=rb(28,34,.45);iv=pick(['m2','M2','m3','M3','T4']);b=ivNote(a,iv,false);if(okN(b))break;b=null}if(!b)return null;
+  const ok=Math.random()<.5;const said=ok?iv:pick(IVTRAP[iv].filter(x=>x!=='T8'&&x!==iv));
+  return {t:`${nm(a)}–${nm(b)} (çıkıcı) bir ${said} aralığıdır.`,ok:said===iv,why:`${nm(a)}–${nm(b)} = ${iv} (${IV[iv][3]})`}}
+function S_semi(){const F=[['Mi–Fa arası yarım perdedir.',1,'Mi–Fa ve Si–Do yarım perde'],['Si–Do arası yarım perdedir.',1,'Mi–Fa ve Si–Do yarım perde'],['La–Si arası yarım perdedir.',0,'La–Si 1 tam perde'],['Re–Mi arası yarım perdedir.',0,'Re–Mi 1 tam perde'],['Sol–La arası yarım perdedir.',0,'Sol–La 1 tam perde'],
+  ['Fa♯ ile Sol♭ aynı sestir (anarmonik).',1,'aynı tuş, farklı yazım'],['Do♯ ile Re♭ aynı sestir (anarmonik).',1,'aynı tuş, farklı yazım'],['Re♯ ile Fa aynı sestir.',0,'Re♯ = Mi♭; Fa değil'],['La♯ ile Si♭ aynı sestir.',1,'aynı tuş, farklı yazım'],['Sol♯ ile La♭ aynı tuşa basılır.',1,'anarmonik'],['Do♯ ile Re aynı sestir.',0,'Do♯ = Re♭; Re değil'],
+  ['Natürel (♮) işareti sesi yarım ses tizleştirir.',0,'natürel işareti kaldırır, sesi doğal hâline döndürür'],['Bemol (♭) sesi yarım ses pesleştirir.',1,''],['Diyez (♯) sesi bir tam ses tizleştirir.',0,'diyez yarım ses tizleştirir'],
+  ['Do♯–Re arası 1 tam perdedir.',0,'Do♯–Re yarım perde'],['Mi–Fa♯ arası 1 tam perdedir.',1,'Mi–Fa yarım + Fa–Fa♯ yarım = 1 perde'],['Si–Do♯ arası yarım perdedir.',0,'Si–Do yarım + Do–Do♯ yarım = 1 perde'],['Fa–Sol♭ arası yarım perdedir.',1,'Sol♭ = Fa♯']];
+  const f=pick(F);return {t:f[0],ok:!!f[1],why:f[2]}}
+function S_key(){const T=pick(TONS);const s=scaleUp(n(T.t),PAT[T.minor?'arm':'maj']);let v=rnd(6);if(!T.minor&&v>=4)v=1;
+  const desc=k=>k===0?'donanımsızdır (işaret yok)':k===1?'donanımında Fa♯ vardır':'donanımında Si♭ vardır';
+  if(v===0){const ok=Math.random()<.5;const k=ok?T.key:pick([-1,0,1].filter(x=>x!==T.key));return {t:`${T.name} ${desc(k)}.`,ok:k===T.key,why:`${T.name}: ${keyName(T.key)}`}}
+  if(v===1){const ok=Math.random()<.5;let x=s[6];if(!ok){x={d:s[6].d,a:s[6].a-1};if(!okN(x)||x.a<-1)x={d:s[6].d,a:s[6].a+1}}const t=x.a===s[6].a;return {t:`${T.name} tonunun sansiblesi ${nm(x)} sesidir.`,ok:t,why:`${T.name} sansiblesi ${nm(s[6])}${T.minor?' (minörde 7. derece tizleşir)':''}`}}
+  if(v===2){const ok=Math.random()<.5;const x=ok?s[4]:pick([s[3],s[5]]);return {t:`${T.name} tonunun çekeni (V. derece) ${nm(x)} sesidir.`,ok:x===s[4],why:`${T.name}: çeken (V) = ${nm(s[4])}`}}
+  if(v===3){const rel=TONS.find(U=>U.key===T.key&&U!==T);const ok=Math.random()<.5;const U=ok?rel:pick(TONS.filter(U=>U!==T&&U.key!==T.key&&U.minor!==T.minor));return {t:`${T.name} ile ${U.name} aynı donanımı kullanır.`,ok:U.key===T.key,why:`${T.name} ↔ ${rel.name} (${keyName(T.key)})`}}
+  const m=scaleUp(n(T.t),PAT.mel);
+  if(v===4){const ok=Math.random()<.5;return ok?{t:`${T.name} melodik minör inerken doğal minör gibi iner.`,ok:true,why:'melodik minör inişte tizleşmeler kalkar'}:{t:`${T.name} melodik minör inerken de ${nmK(m[5],T.key)} ve ${nm(m[6])} çalınır.`,ok:false,why:`inişte doğal: ${nmK(scaleUp(n(T.t),PAT.nat)[5],0)} ve ${nm(scaleUp(n(T.t),PAT.nat)[6])}`}}
+  const ok=Math.random()<.5;return ok?{t:`${T.name} armonik minörde yalnız 7. derece tizleşir (${nm(s[6])}).`,ok:true,why:'armonik minör: yalnız 7. derece, çıkarken de inerken de'}:{t:`${T.name} armonik minörde 6. ve 7. dereceler tizleşir.`,ok:false,why:'6. ve 7. derecenin birlikte tizleşmesi melodik minörün çıkışıdır'}}
+function S_rhy(){const F=[['Noktalı dörtlük 3 sekizliğe eşittir.',1,'1 + ½ = 1½ vuruş = 3 sekizlik'],['Noktalı dörtlük 2 sekizliğe eşittir.',0,'noktalı dörtlük = 3 sekizlik'],['Noktalı ikilik 3 dörtlüğe eşittir.',1,'2 + 1 = 3 vuruş'],['Noktalı sekizlik 3 on altılığa eşittir.',1,'½ + ¼ = ¾ vuruş'],['Noktalı sekizlik 2 on altılığa eşittir.',0,'noktalı sekizlik = 3 on altılık'],
+  ['6/8 ölçüsü iki zamanlıdır.',1,'üçerli 2 zamanlı'],['6/8 ölçüsü altı zamanlıdır.',0,'6 sekizlik ama 2 zaman (2 noktalı dörtlük)'],['3/4 ile 6/8 ölçülerinin uzunluğu aynıdır.',1,'ikisi de 6 sekizlik; gruplanış farklı'],['3/4 ile 6/8 aynı şekilde gruplanır.',0,'3/4: 2+2+2, 6/8: 3+3'],
+  ['2/2 (sebare) ölçüsünde vuruş birimi ikiliktir.',1,'2/2: 2 zaman, birim ikilik'],['2/2 (sebare) ölçüsünde 4 vuruş vardır.',0,'2/2 iki vuruştur (birim ikilik)'],['Triyole: 3 sekizlik bir dörtlük süresine sığar.',1,'2 sekizlik yerine 3 sekizlik'],['Triyole: 3 sekizlik bir noktalı dörtlüğe eşittir.',0,'triyole = 1 dörtlük'],
+  ['3/4 ölçüsüne bir birlik nota sığar.',0,'birlik 4 vuruş, 3/4 ise 3 vuruş'],['4/4 ölçüsünü bir birlik nota doldurur.',1,'4 vuruş'],['Notanın sağındaki nokta, değerin yarısı kadar ekler.',1,''],['Notanın sağındaki nokta, değeri iki katına çıkarır.',0,'yarısı kadar ekler'],['Bir ikilik sus 2 vuruştur.',1,''],['Bir sekizlik sus bir dörtlük sustan uzundur.',0,'sekizlik sus ½, dörtlük sus 1 vuruş']];
+  const f=pick(F);return {t:f[0],ok:!!f[1],why:f[2]}}
+function S_dyn(){const i=rnd(DYN.length);let j=rnd(DYN.length);if(i===j)j=(i+2)%DYN.length;const loud=Math.random()<.5;const ok=(i>j)===loud;
+  return {t:`${DYN[i][0]} ile ${DYN[j][0]} karşılaştırılınca ${DYN[i][0]} daha ${loud?'güçlüdür':'hafiftir'}.`,ok,why:'pp – p – mp – mf – f – ff (hafiften güçlüye)'}}
+function S_art(){const F=[['Staccato notayı kısa ve kesik çaldırır.',1,''],['Tenuto notayı kısa ve kesik çaldırır.',0,'tenuto: değer tam tutulur'],['Legato sesleri birbirine bağlar.',1,''],['Marcato notayı hafif ve belirsiz çaldırır.',0,'marcato: vurgulu, belirgin'],['Nota başının üstündeki nokta süreyi uzatır.',0,'üstteki nokta staccato; süreyi uzatan sağdaki nokta'],['Nota başının sağındaki nokta süreyi uzatır.',1,'noktalı nota'],['Tenuto çizgisi, notanın değerinin tam tutulacağını gösterir.',1,'']];
+  const f=pick(F);return {t:f[0],ok:!!f[1],why:f[2]}}
+function S_fa(){const L=['Sol','Si','Re','Fa','La'],S=['La','Do','Mi','Sol'];const line=Math.random()<.6;const arr=line?L:S;const i=rnd(arr.length);const ok=Math.random()<.5;
+  const nmx=ok?arr[i]:NAMES[(NAMES.indexOf(arr[i])+pick([1,-1,2])+7)%7];return {t:`Fa anahtarında ${i+1}. ${line?'çizgi':'aralık'} ${nmx} sesidir.`,ok:nmx===arr[i],why:`Fa anahtarı: çizgiler ${L.join(' ')}, aralıklar ${S.join(' ')}`}}
+function S_comp(){const c=pick(COMP);const v=rnd(2);if(v===0){const ok=Math.random()<.5;const p=ok?c[3]:pick(['Barok','Klasik','Romantik'].filter(x=>x!==c[3]));return {t:`${c[0]} ${p} dönem bestecisidir.`,ok:p===c[3],why:`${c[0]}: ${c[3]}`}}
+  const ok=Math.random()<.5;const o=ok?c:pick(COMP.filter(x=>x!==c));return {t:`"${c[1]}" eserinin bestecisi ${o[0]}.`,ok:o===c,why:`${c[1]}: ${c[0]}`}}
+
+// ---- Öncüllü (I / II / III) soru
+function zOnc(tp,cats){const mk=cats||[S_iv,S_semi,S_key,S_rhy,S_key,S_iv,S_fa,S_dyn,S_art];const st=[],seen=new Set();
+  for(let g=0;g<60&&st.length<3;g++){const x=pick(mk)();if(!x||seen.has(subj(x.t)))continue;seen.add(subj(x.t));st.push(x)}
+  if(st.length<3)return null;const tr=st.map(x=>x.ok);const correct=LBL(tr);
+  const near=ALLSETS.filter(s=>s.filter((v,i)=>v!==tr[i]).length===1).map(LBL);
+  return mc(tp,'Hangileri DOĞRUDUR?\n'+st.map((x,i)=>ROM[i]+'. '+x.t).join('\n'),correct,ALLSETS.map(LBL),'\n'+st.map((x,i)=>`${ROM[i]}. ${x.ok?'✓ doğru':'✗ yanlış'}${x.why?' — '+x.why:''}`).join('\n'),
+    {traps:near,time:50,hint:'Her ifadeyi ayrı ayrı kontrol et. Tek bir yanlış ifade bile o şıkkı eler.'})}
+// ---- "Hangisi YANLIŞTIR / DOĞRUDUR" (tek seçim, hepsi birbirine çok yakın)
+function zOdd(tp,cats){const mk=cats||[S_iv,S_semi,S_key,S_rhy,S_fa,S_art];const wantF=Math.random()<.6;const tr=[],fa=[],seen=new Set();
+  for(let g=0;g<160&&!(wantF?(fa.length>=1&&tr.length>=3):(tr.length>=1&&fa.length>=3));g++){const x=pick(mk)();if(!x||seen.has(subj(x.t)))continue;seen.add(subj(x.t));(x.ok?tr:fa).push(x)}
+  const one=wantF?fa[0]:tr[0],rest=(wantF?tr:fa).slice(0,3);if(!one||rest.length<3)return null;
+  return mc(tp,wantF?'Hangisi YANLIŞTIR?':'Hangisi DOĞRUDUR?',one.t,rest.map(x=>x.t),`${one.t} → ${wantF?'yanlış':'doğru'}${one.why?': '+one.why:''}.`,{time:40,hint:wantF?'Üçü doğru, biri yanlış. Her birini kuralına göre tek tek dene.':'Üçü yanlış, yalnız biri doğru. Küçük bir kelime bile ifadeyi yanlış yapabilir.'})}
+// ---- İki adımlı aralık zinciri
+function zChain(tp){for(let g=0;g<80;g++){const a=rb(28,33,.4);const i1=pick(['m2','M2','m3','M3','T4']);const d1=Math.random()<.35;const b=ivNote(a,i1,d1);if(!okN(b))continue;
+  const i2=pick(['m2','M2','m3','M3','T4'].filter(x=>x!==i1));const d2=Math.random()<.6?!d1:d1;const c=ivNote(b,i2,d2);if(!okN(c)||c.d<24||c.d>40||(c.d===a.d&&c.a===a.a))continue;
+  const wr=[-1,0,1].filter(x=>x!==c.a).map(x=>({d:c.d,a:x})).filter(okN).map(nm);
+  const a1=ivNote(a,IVSW[i1],d1);if(okN(a1)){const c2=ivNote(a1,i2,d2);if(okN(c2))wr.push(nm(c2))}
+  const c3=ivNote(b,i2,!d2);if(okN(c3))wr.push(nm(c3));const c4=ivNote(b,IVSW[i2],d2);if(okN(c4))wr.push(nm(c4));wr.push(nm(b));
+  const D=d=>d?'ALTINA':'ÜSTÜNE',A=d=>d?'↓':'↑';
+  return mc(tp,`${nm(a)} sesinin ${D(d1)} ${i1}${A(d1)} kur. Çıkan sesin de ${D(d2)} ${i2}${A(d2)} kur. Son ses hangisi?`,nm(c),wr,`${nm(a)} → ${i1}${A(d1)} → ${nm(b)} → ${i2}${A(d2)} → ${nm(c)}.`,
+    {time:45,hint:'Adım adım git: önce ilk sesi bul ve aklında tut, sonra ikinci aralığı o sesten kur. Harfi ve perdeyi ayrı ayrı say.',staff:{items:[wn(a)],o:{}},revealItems:[wn(a),wn(b),wn(c,{color:'var(--accent)'})]})}return null}
+// ---- Ters aralık: hangi sesten kurulursa?
+function zRev(tp){for(let g=0;g<80;g++){const iv=pick(['m2','M2','m3','M3','T4']);const down=Math.random()<.5;const x=rb(28,34,.45);if(!okN(x))continue;const ans=ivNote(x,iv,!down);if(!okN(ans))continue;
+  const wr=[-1,0,1].filter(k=>k!==ans.a).map(k=>({d:ans.d,a:k})).filter(okN).map(nm);
+  const opp=ivNote(x,iv,down);if(okN(opp))wr.push(nm(opp));const alt=ivNote(x,IVSW[iv],!down);if(okN(alt))wr.push(nm(alt));
+  return mc(tp,`Hangi sesin ${down?'ALTINA':'ÜSTÜNE'} ${iv}${down?'↓':'↑'} (${IV[iv][2]}) kurulursa ${nm(x)} elde edilir?`,nm(ans),wr,`${nm(ans)} ${down?'−':'+'} ${IV[iv][3]} = ${nm(x)}. Ters düşün: ${nm(x)} sesinden ${down?'yukarı':'aşağı'} ${iv} say.`,
+    {time:40,traps:okN(opp)?[nm(opp)]:[],hint:'Soruyu ters çevir: verilen sesten geriye doğru say. Yön tuzağına dikkat!',staff:{items:[wn(x)],o:{}},revealItems:down?[wn(x),wn(ans,{color:'var(--accent)'})]:[wn(ans,{color:'var(--accent)'}),wn(x)]})}return null}
+// ---- Üçü aynı aralık, biri farklı
+function zOddIv(tp){const iv=pick(['m2','M2','m3','M3','T4']);const odd=Math.random()<.7&&iv!=='T4'?IVSW[iv]:pick(IVTRAP[iv].filter(x=>x!=='T8'));const used=new Set(),pairs=[];
+  for(let g=0;g<100&&pairs.length<3;g++){const a=rb(28,34,.5);const b=ivNote(a,iv,false);if(!okN(a)||!okN(b))continue;const s=nm(a)+'–'+nm(b);if(used.has(s))continue;used.add(s);pairs.push(s)}
+  let oddS=null;for(let g=0;g<100;g++){const a=rb(28,34,.5);const b=ivNote(a,odd,false);if(!okN(a)||!okN(b))continue;const s=nm(a)+'–'+nm(b);if(!used.has(s)){oddS=s;break}}
+  if(pairs.length<3||!oddS)return null;
+  return mc(tp,'Üçü aynı aralık, biri FARKLI. Hangisi? (hepsi çıkıcı)',oddS,pairs,`Üçü ${iv} (${IV[iv][3]}): ${pairs.join(', ')}. ${oddS} ise ${odd} (${IV[odd][3]}).`,{time:40,hint:'Önce harf sayısını, sonra perdeyi bul. Harf sayısı aynı olsa da perde farklı olabilir!'})}
+// ---- Öğrencinin yazdığı gamda hata var mı?
+function zScaleErr(tp){const T=pick(TONS);const type=T.minor?pick(['nat','arm','mel','arm','mel']):'maj';const up=Math.random()<.5;const t=n(T.t);
+  const cor=up?scaleUp(t,PAT[type]):scaleUp(t,PAT[type==='mel'?'nat':type]).reverse();const stu=cor.map(x=>({d:x.d,a:x.a}));let err=null;
+  if(Math.random()<.8){for(let g=0;g<30&&err==null;g++){const dg=T.minor?pick([5,6,6,5,2,1,3]):pick([T.key===1?6:T.key===-1?3:6,6,3,2,5]);const pos=up?dg:7-dg;const x=stu[pos];const na=pick([x.a-1,x.a+1]);const y={d:x.d,a:na};if(na<-1||na>1||!okN(y))continue;stu[pos]=y;err=pos}}
+  const fix=p=>`Soldan ${p+1}. nota: ${nm(stu[p])} yerine ${nm(cor[p])} olmalı`;const correct=err==null?'Hata yok, doğru yazılmış':fix(err);
+  const wr=['Hata yok, doğru yazılmış'];shuffle([1,2,3,4,5,6]).forEach(p=>{if(p===err)return;const x=stu[p];[x.a-1,x.a+1].forEach(na=>{const y={d:x.d,a:na};if(na>=-1&&na<=1&&okN(y))wr.push(`Soldan ${p+1}. nota: ${nm(x)} yerine ${nm(y)} olmalı`)})});
+  const tw=T.minor?`${root(T)} ${TYN[type]}`:T.name;
+  const rule={maj:`${T.name}: ${keyName(T.key)}.`,nat:'Doğal minörde hiçbir derece tizleşmez.',arm:'Armonik minörde yalnız 7. derece tizleşir (çıkarken de inerken de).',mel:up?'Melodik minör çıkarken 6. ve 7. dereceler tizleşir.':'Melodik minör inerken doğal minör gibi iner: tizleşmeler kalkar!'}[type];
+  const near=type==='mel'&&!up?wr.filter(x=>/Soldan (2|3)\./.test(x)):[];
+  return mc(tp,`Bir öğrenci ${tw} ${up?'çıkıcı':'inici'} gamını şöyle yazdı:\n${stu.map(nm).join(' ')}\nHata var mı?`,correct,wr,`Doğrusu: ${cor.map(nm).join(' ')}. ${rule}`,
+    {time:55,traps:near,hint:'Gamın türüne ve YÖNÜNE dikkat: hangi dereceler tizleşir, inerken ne olur? Notaları tek tek kontrol et.',staff:{items:stu.map(x=>({...x,dur:'q'})),o:{names:false}}})}
+// ---- Hangi minör dizisi? (inişte doğal = melodik!)
+function zMinType(tp){const T=pick(TONS.filter(t=>t.minor));const type=pick(['nat','arm','mel']);const up=Math.random()<.5;const t=n(T.t);
+  const ns=up?scaleUp(t,PAT[type]):scaleUp(t,PAT[type==='mel'?'nat':type]).reverse();
+  const A={nat:'Doğal minör',arm:'Armonik minör',mel:'Melodik minör'},AMB='Doğal minör ya da melodik minörün inişi';
+  const ans=!up&&type!=='arm'?AMB:A[type];
+  return mc(tp,`${root(T)} sesinden ${up?'çıkan':'inen'} bu dizi hangisi?\n${ns.map(nm).join(' ')}`,ans,[A.nat,A.arm,A.mel,AMB,'Majör gam'],`${ans}. Doğal: tizleşme yok · Armonik: yalnız 7. derece tizleşir · Melodik: çıkarken 6. ve 7. tizleşir, inerken doğal gibi iner — bu yüzden inişte doğal ile melodik aynı görünür.`,
+    {time:40,traps:[A.nat,A.mel,AMB].filter(x=>x!==ans),hint:'6. ve 7. derecelere bak, sonra yöne bak. İnişte iki farklı dizi aynı görünebilir!',staff:{items:ns.map(x=>({...x,dur:'q'})),o:{names:false}}})}
+// ---- Ölçüyü tamamla (nokta, triyole, sus karışık)
+const ZP=[['Noktalı ikilik',3],['İkilik',2],['Noktalı dörtlük',1.5],['Dörtlük',1],['Triyole (3 sekizlik)',1],['Noktalı sekizlik',.75],['Sekizlik',.5],['On altılık',.25],['Dörtlük sus',1],['Sekizlik sus',.5],['İki on altılık',.5],['İkilik sus',2]];
+const ZA=[['On altılık',.25],['Sekizlik',.5],['Noktalı sekizlik',.75],['Dörtlük',1],['Noktalı dörtlük',1.5],['İkilik',2],['İkilik + sekizlik',2.5],['Noktalı ikilik',3]];
+const ZTS=[['2/4',2],['3/4',3],['4/4',4],['6/8',3]];
+function zFill(tp,ts){for(let g=0;g<200;g++){const T=ts||pick(ZTS);const pool=ZP.filter(p=>!(T[0]==='6/8'&&/Triyole/.test(p[0])));const parts=[...Array(2+rnd(2))].map(()=>pick(pool));const S=parts.reduce((s,p)=>s+p[1],0);const R=T[1]-S;const A=ZA.find(a=>Math.abs(a[1]-R)<1e-9);if(!A)continue;
+  const near=ZA.filter(a=>a!==A).sort((x,y)=>Math.abs(x[1]-R)-Math.abs(y[1]-R)).slice(0,3).map(a=>a[0]);
+  return mc(tp,`${T[0]} ölçüsü: ${lcj(parts.map(p=>p[0]))} + ? Ölçüyü TAM dolduran hangisi?`,A[0],ZA.map(a=>a[0]),`${T[0]} = ${fq(T[1])} dörtlük vuruş. ${parts.map(p=>`${p[0]} ${fq(p[1])}`).join(' + ')} = ${fq(S)} → kalan ${fq(R)} vuruş = ${A[0]}.${parts.some(p=>/Triyole/.test(p[0]))?' Triyole (3 sekizlik) = 1 dörtlük!':''}`,
+    {time:45,traps:near,hint:'Her değeri dörtlük vuruşa çevir (sekizlik ½, on altılık ¼, nokta yarısı kadar ekler, triyole 1) ve topla; ölçünün toplamından çıkar.'})}return null}
+// ---- Hangi ölçü uymaz?
+function zBadBar(tp,ts){const T=ts||pick(ZTS);const pool=ZP.filter(p=>!(T[0]==='6/8'&&/Triyole/.test(p[0])));const good=[],seen=new Set();let bad=null,bs=0;
+  for(let g=0;g<600&&(good.length<3||!bad);g++){const parts=[...Array(2+rnd(3))].map(()=>pick(pool));const S=parts.reduce((s,p)=>s+p[1],0);const tx=lcj(parts.map(p=>p[0]));if(seen.has(tx))continue;
+    if(Math.abs(S-T[1])<1e-9&&good.length<3){seen.add(tx);good.push([tx,S])}else if(!bad&&[.25,.5,-.25,-.5].some(d=>Math.abs(S-T[1]-d)<1e-9)){seen.add(tx);bad=[tx,S];bs=S}}
+  if(good.length<3||!bad)return null;
+  return mc(tp,`Hangisi ${T[0]} ölçüsüne UYMAZ (fazla ya da eksik)?`,bad[0],good.map(x=>x[0]),`${T[0]} = ${fq(T[1])} dörtlük vuruş. ${bad[0]} = ${fq(bs)} vuruş → ${bs>T[1]?'fazla':'eksik'}. Diğerleri tam ${fq(T[1])}.`,{time:50,hint:'Her seçeneği vuruşa çevirip topla. Noktalı değerler ve triyole en çok şaşırtanlar!'})}
+// ---- İpuçlarından tonalite bul
+function zKeyClue(tp){const T=pick(TONS);const s=scaleUp(n(T.t),PAT[T.minor?'arm':'maj']);const rel=TONS.find(U=>U.key===T.key&&U!==T);const cl=[];
+  cl.push(T.key===0?'Donanım yok':T.key===1?'Donanımda Fa♯ var':'Donanımda Si♭ var');
+  if(T.minor){const v=rnd(3);if(v===0)cl.push(`Parçada sık sık ${nm(s[6])} geçiyor`);else if(v===1){const m=scaleUp(n(T.t),PAT.mel);cl.push(`Çıkarken ${nmK(m[5],T.key)} ve ${nm(m[6])} geçiyor`)}else cl.push(`${nm(s[6])} sesi ${nm(s[0])} sesine çözülüyor`)}
+  else cl.push(pick(['Donanım dışında hiç değiştirici işaret yok',`${nm(s[6])} sesi ${nm(s[7])} sesine çözülüyor`]));
+  cl.push(`Parça ${nm(s[0])} sesiyle bitiyor`);
+  return mc(tp,'İpuçlarına göre parça hangi tonalitede?\n• '+shuffle(cl).join('\n• '),T.name,[...TONS.map(U=>U.name),'Karar verilemez'],`Donanım → ${T.name} ya da ${rel.name}. ${T.minor?`${nm(s[6])} tizleşmiş 7. derece (sansible) → minör.`:'Ek işaret yok, son ses eksen.'} Son ses ${nm(s[0])} → ${T.name}.`,
+    {time:40,traps:[rel.name],hint:'Donanım iki tonu gösterir (majör ve komşu minörü). Ekstra işaret ve son ses hangisi olduğunu söyler.'})}
+// ---- Dereceler arası kaç perde?
+function zDegGap(tp){for(let g=0;g<40;g++){const T=pick(TONS);const type=T.minor?pick(['arm','arm','nat','mel']):'maj';const s=scaleUp(n(T.t),PAT[type]);
+  const [i,j]=pick([[5,6],[6,7],[5,6],[6,7],[2,3],[3,4],[0,2],[4,6],[0,3],[1,3],[2,4],[4,7]]);const se=midi(s[j])-midi(s[i]);if(!PERDE[se])continue;
+  const nmD=k=>`${k===7?'8. derece (eksen)':(k+1)+'. derece'}${({0:' (eksen)',3:' (alt çeken)',4:' (çeken)',6:type==='nat'?'':' (sansible)'})[k]||''}`;
+  const sig=type==='arm'&&i===5&&j===6?' Armonik minörün imzası: 6. ile 7. derece arası 1,5 perde!':type==='nat'&&i===6?' Doğal minörde 7. derece tizleşmez, eksene 1 perde uzak; bu yüzden sansible değildir.':'';
+  return mc(tp,`${T.name}${T.minor?' ('+TYN[type]+')':''} gamında ${nmD(i)} ile ${nmD(j)} arası kaç perde?`,PERDE[se],Object.values(PERDE),`${nm(s[i])} → ${nm(s[j])} = ${PERDE[se]}.${sig}`,
+    {time:40,hint:'Gamı aklında yaz, iki ses arasındaki perdeleri tek tek say (Mi–Fa ve Si–Do yarım). Gamın türünü unutma!',revealItems:[{...s[i],dur:'w'},{...s[j],dur:'w',color:'var(--accent)'}]})}return null}
+// ---- Arpeji taşı
+function zTrans(tp){for(let g=0;g<60;g++){const T=pick(TONS);const s=scaleUp(n(T.t),PAT[T.minor?'arm':'maj']);const tri=[s[0],s[2],s[4]];const iv=pick(['M2','m3','M3','T4']);const up=Math.random()<.6;
+  const tt=tri.map(x=>ivNote(x,iv,!up));if(tt.some(x=>!okN(x)))continue;const ans=tt.map(nm).join('–');const wr=[];
+  [1,2,0].forEach(k=>[-1,1].forEach(d=>{const y={d:tt[k].d,a:tt[k].a+d};if(y.a>=-1&&y.a<=1&&okN(y)){const c=tt.slice();c[k]=y;wr.push(c.map(nm).join('–'))}}));
+  const sw=tri.map(x=>ivNote(x,IVSW[iv],!up));if(sw.every(okN))wr.push(sw.map(nm).join('–'));
+  return mc(tp,`${tri.map(nm).join('–')} arpejini ${iv} ${up?'YUKARI':'AŞAĞI'} taşırsan hangi sesler olur?`,ans,wr,`Her sesi ayrı ayrı ${iv} ${up?'yukarı':'aşağı'} taşı: ${tri.map((x,k)=>nm(x)+' → '+nm(tt[k])).join(', ')}. ${T.minor?'Minör':'Majör'} arpejin yapısı korunur.`,
+    {time:50,hint:'Üç sesi tek tek taşı. Ortadaki sesin işaretine özellikle dikkat: majör mü minör mü kalıyor?'})}return null}
+// ---- Tonalite apartmanı zinciri
+function zApt(tp){const T=pick(TONS);const rel=TONS.find(U=>U.key===T.key&&U!==T);const sr=scaleUp(n(rel.t),PAT[rel.minor?'arm':'maj']);const st=scaleUp(n(T.t),PAT[T.minor?'arm':'maj']);
+  const q=pick([['sansiblesi',6],['çekeni (V)',4],['alt çekeni (IV)',3],['sansiblesi',6]]);const ans=sr[q[1]];
+  const how=Math.random()<.5?`${T.name} ile aynı donanımı kullanan ${rel.minor?'minör':'majör'} tonun`:`Donanımı ${T.key===0?'olmayan':T.key===1?'Fa♯ olan':'Si♭ olan'} ${rel.minor?'minör':'majör'} tonun`;
+  const wr=[nm(st[q[1]]),...[-1,1].map(k=>({d:ans.d,a:ans.a+k})).filter(x=>x.a>=-1&&x.a<=1&&okN(x)).map(nm),...[3,4,5,6].filter(k=>k!==q[1]).map(k=>nm(sr[k]))];
+  return mc(tp,`${how} ${q[0]} hangi ses?`,nm(ans),wr,`Aynı donanım: ${T.name} ↔ ${rel.name}. ${rel.name} ${q[0]}: ${nm(ans)}.${rel.minor&&q[1]===6?' Minörde sansible tizleşir!':''}`,
+    {time:40,traps:[nm(st[q[1]])],hint:'Önce hangi tonu sorduğunu bul (apartmanda aynı kattaki komşu), sonra o tonun derecesini say.'})}
+
+const ZALL=[[zOnc,3],[zOdd,2],[zChain,2],[zRev,2],[zOddIv,1.5],[zScaleErr,2],[zMinType,1.5],[zFill,1.5],[zBadBar,1.5],[zKeyClue,1.5],[zDegGap,1.5],[zTrans,1],[zApt,1.5]];
+const zPick=tp=>{const tot=ZALL.reduce((s,x)=>s+x[1],0);let r=Math.random()*tot;for(const [f,w] of ZALL){if((r-=w)<0)return f(tp)}return zOnc(tp)};
+GEN.zeka=()=>zPick('zeka');HARD.zeka=()=>zPick('zeka');
+HINT.zeka='Acele etme: soruyu iki kez oku; DEĞİL / FARKLI / YANLIŞ / YÖN kelimelerine dikkat et ve her seçeneği tek tek kontrol et.';
+// Mevcut konuların zor sorularına da karıştır
+const W2=(o,k,f,p)=>{const g=o[k];if(!g)return;o[k]=function(){return Math.random()<p?(f()||g()):g()}};
+W2(HARD,'aralik',()=>zChain('aralik'),.14);W2(HARD,'aralik',()=>zRev('aralik'),.12);W2(HARD,'aralik',()=>zOddIv('aralik'),.1);W2(HARD,'aralik',()=>zOnc('aralik',[S_iv,S_semi,S_iv]),.08);W2(GEN,'aralik',()=>zRev('aralik'),.06);
+W2(HARD,'isaret',()=>zOnc('isaret',[S_semi,S_iv,S_semi]),.22);W2(HARD,'isaret',()=>zOdd('isaret',[S_semi,S_semi,S_iv]),.15);
+W2(HARD,'gam',()=>zScaleErr('gam'),.22);W2(HARD,'gam',()=>zMinType('gam'),.16);W2(HARD,'gam',()=>zDegGap('gam'),.12);W2(GEN,'gam',()=>zMinType('gam'),.1);
+W2(HARD,'tonalite',()=>zKeyClue('tonalite'),.22);W2(HARD,'tonalite',()=>zApt('tonalite'),.18);
+W2(HARD,'derece',()=>zDegGap('derece'),.22);W2(HARD,'derece',()=>zApt('derece'),.12);
+W2(HARD,'arpej',()=>zTrans('arpej'),.22);
+W2(HARD,'deger',()=>zFill('deger'),.2);W2(HARD,'olcu',()=>zBadBar('olcu'),.22);W2(HARD,'olcu',()=>zFill('olcu'),.12);
+W2(HARD,'bilesik',()=>zBadBar('bilesik',ZTS[3]),.2);W2(HARD,'bilesik',()=>zFill('bilesik',ZTS[3]),.15);
+W2(HARD,'ritim',()=>zFill('ritim'),.18);W2(HARD,'ritim',()=>zBadBar('ritim'),.12);
+W2(HARD,'gurluk',()=>zOdd('gurluk',[S_dyn]),.25);W2(HARD,'artik',()=>zOdd('artik',[S_art]),.25);
+W2(HARD,'fa',()=>zOnc('fa',[S_fa]),.2);W2(HARD,'besteci',()=>zOdd('besteci',[S_comp]),.25);
+window.__Z={zOnc,zOdd,zChain,zRev,zOddIv,zScaleErr,zMinType,zFill,zBadBar,zKeyClue,zDegGap,zTrans,zApt};
+}
+
 // =============== Başlat ===============
 document.addEventListener('touchstart',function u(){audio();document.removeEventListener('touchstart',u)},{passive:true});
 document.addEventListener('keydown',function u(){audio();document.removeEventListener('keydown',u)});
@@ -1739,13 +1905,15 @@ if(IS_TV||IN_APP){
   const barTop=()=>barRect().top<innerHeight/2;
   const vTop=()=>barTop()?barRect().bottom:0, vBot=()=>barTop()?innerHeight:innerHeight-barRect().height;
   const inView=(e,full)=>{const r=e.getBoundingClientRect(),t=vTop(),bt=vBot();return full?(r.top>=t-1&&r.bottom<=bt+1):(r.bottom>t+8&&r.top<bt-8)};
-  const pickDir=(cur,pool,k)=>{const a=cur.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
+  const pickV=(cur,pool,k)=>{const a=cur.getBoundingClientRect(),ax=a.left+a.width/2,down=k==='ArrowDown';const c=[];
+    pool.forEach(e=>{if(e===cur)return;const b=e.getBoundingClientRect();if(down?b.top<a.bottom-4:b.bottom>a.top+4)return;c.push([e,b,down?Math.max(0,b.top-a.bottom):Math.max(0,a.top-b.bottom)])});
+    if(!c.length)return null;
+    // önce bir alttaki/üstteki SATIR (tam altında bir şey olmasa da), o satırda yatayda en yakın öğe
+    let g0=1e9,ref=null;c.forEach(x=>{if(x[2]<g0){g0=x[2];ref=x[1]}});const tol=Math.max(10,ref.height*.5);
+    let best=null,bs=1e9;c.forEach(([e,b,g])=>{if(g>g0+tol)return;const ov=Math.min(a.right,b.right)-Math.max(a.left,b.left);const sc=(ov>0?0:-ov)+Math.abs(b.left+b.width/2-ax)*.02+b.left*.0001;if(sc<bs){bs=sc;best=e}});return best};
+  const pickDir=(cur,pool,k)=>{if(k==='ArrowDown'||k==='ArrowUp')return pickV(cur,pool,k);const a=cur.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
     pool.forEach(e=>{if(e===cur)return;const b=e.getBoundingClientRect(),bx=b.left+b.width/2,by=b.top+b.height/2,dx=bx-ax,dy=by-ay;let main,side;
-      if(k==='ArrowDown'||k==='ArrowUp'){
-        // dikey: kenar arası mesafe; yatayda örtüşen öğe (sağa yaslı "Dinle" gibi) cezasız
-        if(k==='ArrowDown'){if(b.top<a.bottom-4)return;main=Math.max(0,b.top-a.bottom)}else{if(b.bottom>a.top+4)return;main=Math.max(0,a.top-b.bottom)}
-        const ov=Math.min(a.right,b.right)-Math.max(a.left,b.left);
-        const sc=main+(ov>0?0:-ov)*2.2+Math.abs(dx)*.05+b.left*.0001;if(sc<bs){bs=sc;best=e}return}
+      if(k==='ArrowDown'||k==='ArrowUp')return;
       else if(k==='ArrowRight'){if(b.left<a.right-4||Math.abs(dy)>Math.max(a.height,b.height))return;main=dx;side=Math.abs(dy)}else{if(b.right>a.left+4||Math.abs(dy)>Math.max(a.height,b.height))return;main=-dx;side=Math.abs(dy)}
       const sc=main+side*2.2;if(sc<bs){bs=sc;best=e}});return best};
   const focusNoScroll=e=>{try{e.focus({preventScroll:true})}catch(_){e.focus()}};
@@ -1796,7 +1964,7 @@ if(IS_TV||IN_APP){
 }
 window.sdBack=()=>{if(view!=='ana'){go('ana');return true}return false};
 go('ana');
-window.__EX={startQuiz:(t,c)=>{go('test');startQuiz(t,c)},startWrong:()=>{go('test');startWrong()},odev2912Set,genValSum,genBars,genTonFind,qEcs,genNoteOrder,qRestOrder,t4Trap,startExam,get quiz(){return quiz},letterOf,IVNUM,TON,sameMap,keySig,genExam,odevSet,sinavMC};
+window.__EX={drawQ:()=>drawQ(),startQuiz:(t,c)=>{go("test");startQuiz(t,c)},startWrong:()=>{go('test');startWrong()},odev2912Set,genValSum,genBars,genTonFind,qEcs,genNoteOrder,qRestOrder,t4Trap,startExam,get quiz(){return quiz},letterOf,IVNUM,TON,sameMap,keySig,genExam,odevSet,sinavMC};
 window.__SD={HARD,qKey,setLVL:v=>{LVL=v},GEN,TOPICS,makeQ,staff,gamNotes,arpejNotes,TONS,genMelody,nm};
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 })();
