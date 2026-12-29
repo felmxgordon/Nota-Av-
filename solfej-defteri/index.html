@@ -7,32 +7,34 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Solfej Defteri">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#8a1f3d">
+<meta name="theme-color" content="#1f3a60">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Solfej Defteri</title>
 <style>
 :root{
-  --bg:#f4eee2; --surface:#fffdf8; --surface-2:#ece3d0; --text:#2b2620; --muted:#6f6556;
-  --accent:#8a1f3d; --accent-soft:#f1dbe1; --gold:#a9782f; --border:#dccfb2;
-  --ok:#2f6b46; --ok-soft:#dcefe2; --bad:#a3312a; --bad-soft:#f6dcd9; --line:#2b2620;
-  --shadow:0 4px 14px rgba(43,38,32,.09); --r:16px;
+  --bg:#edf0f3; --surface:#fbfcfd; --surface-2:#e1e6ec; --text:#16223a; --muted:#5b687c;
+  --accent:#1f3a60; --accent-soft:#dde5f0; --gold:#2c6a57; --gold-soft:#e2efe9; --on-accent:#ffffff; --border:#d3dae3;
+  --ok:#2e7a4f; --ok-soft:#dcefe3; --bad:#b03a35; --bad-soft:#f5e0de; --line:#16223a;
+  --warn:#f4e7b6; --warn-text:#45390a;
+  --shadow:0 1px 2px rgba(22,34,58,.05),0 4px 14px rgba(22,34,58,.06); --r:14px;
   --serif:Georgia,"Iowan Old Style","Palatino Linotype",serif;
   --music:"Apple Symbols","Noto Music","Bravura","Segoe UI Symbol",serif;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#16131b; --surface:#211c28; --surface-2:#2b2533; --text:#efe8da; --muted:#a99c88;
-  --accent:#e47f9a; --accent-soft:#3d2430; --gold:#d4af6a; --border:#3b3443;
-  --ok:#74c492; --ok-soft:#1f3328; --bad:#ea8a83; --bad-soft:#3d2422; --line:#efe8da;
+  --bg:#0e141d; --surface:#151e2a; --surface-2:#1e2938; --text:#e5eaf1; --muted:#93a0b3;
+  --accent:#8fb0e3; --accent-soft:#1f2e46; --gold:#6dba9e; --gold-soft:#16302a; --on-accent:#0e141d; --border:#283447;
+  --ok:#6cc08e; --ok-soft:#173325; --bad:#e88c86; --bad-soft:#3a2023; --line:#e5eaf1;
+  --warn:#4a4222; --warn-text:#f3e6b0;
   --shadow:0 4px 16px rgba(0,0,0,.35);
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 #app{max-width:640px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 14px 20px}
-h1{font-family:var(--serif);font-style:italic;font-weight:600;font-size:27px;margin:8px 0 2px}
-h2{font-family:var(--serif);font-weight:600;font-size:21px;margin:18px 0 8px}
+h1{font-weight:800;font-size:28px;letter-spacing:-.02em;margin:10px 0 2px}
+h2{font-weight:700;font-size:21px;letter-spacing:-.01em;margin:18px 0 8px}
 h3{font-size:16px;margin:14px 0 6px}
 p{line-height:1.45}
 .muted{color:var(--muted)}
@@ -52,19 +54,25 @@ button{font-family:inherit;font-size:15px;color:inherit;cursor:pointer}
 @keyframes sdblink{0%,49%{opacity:1}50%,100%{opacity:.08}}
 .qtime.blink .bar i,.qtime.blink b{animation:sdblink 1s linear infinite}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin:10px 0;box-shadow:var(--shadow)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:10px 14px;font-weight:600}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:10px 14px;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn .ic{opacity:.9}
 .btn.big{width:100%;padding:15px;font-size:17px;margin:6px 0}
 .btn:disabled{opacity:.45}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .chip{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:14px}
-.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 nav.tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:20}
 nav.tabbar button{flex:1;background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);padding:4px 0}
-nav.tabbar button span.i{font-size:21px;line-height:1.1}
+nav.tabbar button span.i{display:flex;height:24px;align-items:center}
+nav.tabbar button span.i svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav.tabbar button.on span.i svg{stroke-width:2.1}
 nav.tabbar button.on{color:var(--accent);font-weight:700}
+nav.tabbar button.on span.i{position:relative}
+nav.tabbar button.on span.i::after{content:'';position:absolute;left:50%;bottom:-4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--gold)}
 .staffbox{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:6px -4px;padding:0 4px}
 .staffbox svg{display:block}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
@@ -83,7 +91,7 @@ nav.tabbar button.on{color:var(--accent);font-weight:700}
 details.k{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);margin:9px 0;box-shadow:var(--shadow)}
 details.k summary{list-style:none;padding:13px 14px;font-weight:700;display:flex;justify-content:space-between;gap:8px;align-items:center}
 details.k summary::-webkit-details-marker{display:none}
-details.k summary .d{font-weight:500;font-size:12px;color:var(--gold);white-space:nowrap}
+details.k summary .d{font-weight:600;font-size:12px;color:var(--gold);white-space:nowrap}
 details.k .in{padding:0 14px 14px;font-size:15px;line-height:1.5}
 details.k[open] summary{border-bottom:1px solid var(--border);margin-bottom:8px}
 table.t{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}
@@ -94,7 +102,7 @@ table.t th{color:var(--muted);font-weight:600;font-size:12.5px}
 .play{border:none;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px}
 .stat{display:flex;gap:10px}
 .stat div{flex:1;background:var(--surface-2);border-radius:12px;padding:10px;text-align:center}
-.stat b{display:block;font-size:22px;font-family:var(--serif)}
+.stat b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
 .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}
 .keys button{padding:13px 4px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface);font-weight:700;font-size:16px}
 .order-picked{min-height:46px;display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1.5px dashed var(--border);border-radius:12px;margin-top:10px}
@@ -104,8 +112,9 @@ table.t th{color:var(--muted);font-weight:600;font-size:12.5px}
 input[type=range]{width:100%;accent-color:var(--accent)}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
-.hero{background:linear-gradient(135deg,var(--accent),#5e1229);color:#fff;border-radius:var(--r);padding:16px;margin:10px 0;box-shadow:var(--shadow)}
-.hero b{font-size:30px;font-family:var(--serif)}
+.hero{background-color:#1f3a60;background-image:repeating-linear-gradient(to bottom,transparent 0 13px,rgba(255,255,255,.08) 13px 14px);background-position:0 9px;color:#fff;border-radius:var(--r);padding:16px 18px;margin:10px 0;box-shadow:var(--shadow);border-left:6px solid #3f8f73}
+.hero b{font-size:32px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hero .small{color:#c9d5e6}
 .apt{max-width:340px;margin:10px auto 4px}
 .apt .roof{height:46px;background:var(--accent);clip-path:polygon(50% 0,100% 100%,0 100%)}
 .apt .fl{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--surface-2);border:2px solid var(--accent);border-top:none;padding:8px;position:relative}
@@ -113,20 +122,20 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .apt .door{background:var(--surface);border:1.5px solid var(--border);border-radius:10px 10px 4px 4px;padding:10px 4px;text-align:center;font-weight:700;font-size:15px}
 .apt .door small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
 .apt .ground{border-bottom:5px solid var(--text)}
-.hoca{border-left:5px solid #e0b100;background:#fff6c2}
-.uyari{background:#ffe76a;color:#3a3000;padding:9px 12px;border-radius:10px;font-size:15px}
-@media (prefers-color-scheme:dark){.hoca{background:#3d3510}.uyari{background:#e6c93a;color:#2a2200}}
+.hoca{border-left:5px solid var(--gold);background:var(--gold-soft)}
+.uyari{background:var(--warn);color:var(--warn-text);padding:9px 12px;border-radius:10px;font-size:15px;border-left:4px solid #c9a227}
 .pill{display:inline-block;font-size:12px;padding:3px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
 kbd{font-family:var(--music);font-size:18px}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pill{font-weight:600}
 html.tv #app{max-width:900px}
 html.tv body{font-size:16px;padding-bottom:24px;padding-top:58px}
 html.tv nav.tabbar{top:0;bottom:auto;border-top:none;border-bottom:1px solid var(--border);padding:4px 8px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 html.tv nav.tabbar button{flex-direction:row;justify-content:center;gap:6px;font-size:15px;padding:8px 0}
-html.tv nav.tabbar button span.i{font-size:18px}
+html.tv nav.tabbar button span.i svg{width:20px;height:20px}
 html.tv .toast{top:66px}
 html.tv .staffbox{overflow-x:auto}
-html.tv :focus{outline:4px solid var(--gold);outline-offset:3px;box-shadow:0 0 0 7px rgba(169,120,47,.25)}
+html.tv :focus{outline:4px solid var(--gold);outline-offset:3px;box-shadow:0 0 0 7px rgba(44,106,87,.25)}
 html.tv nav.tabbar button:focus{background:var(--accent-soft);border-radius:12px}
 </style>
 </head>
@@ -139,11 +148,11 @@ html.tv nav.tabbar button:focus{background:var(--accent-soft);border-radius:12px
   <section id="v-test" class="hidden"></section>
 </div>
 <nav class="tabbar" id="tabbar">
-  <button data-v="ana" class="on"><span class="i">🏠</span>Ana</button>
-  <button data-v="konu"><span class="i">📖</span>Konular</button>
-  <button data-v="gam"><span class="i">🎹</span>Gamlar</button>
-  <button data-v="kulak"><span class="i">👂</span>Kulak</button>
-  <button data-v="test"><span class="i">✏️</span>Tekrar</button>
+  <button data-v="ana" class="on"><span class="i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7V20a1 1 0 0 1-1 1H15v-6.2H9V21H4.5a1 1 0 0 1-1-1z"/></svg></span>Ana</button>
+  <button data-v="konu"><span class="i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.6C10 5.1 7 4.6 3.2 5v13.2c3.8-.4 6.8.1 8.8 1.6 2-1.5 5-2 8.8-1.6V5C17 4.6 14 5.1 12 6.6zM12 6.6v13.2"/></svg></span>Konular</button>
+  <button data-v="gam"><span class="i"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M8 19.5v-6M12 19.5v-6M16 19.5v-6"/><path d="M6.6 4.5v9h2.8v-9M10.6 4.5v9h2.8v-9M14.6 4.5v9h2.8v-9" fill="currentColor" stroke="none"/></svg></span>Gamlar</button>
+  <button data-v="kulak"><span class="i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 14.5h3.2V21H5a1 1 0 0 1-1-1zM20 14.5h-3.2V21H19a1 1 0 0 0 1-1z"/></svg></span>Kulak</button>
+  <button data-v="test"><span class="i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 2.8 19.7 6l-3.2 3.2"/><path d="M4.3 11.2V9.6A3.6 3.6 0 0 1 7.9 6h11.6"/><path d="M7.5 21.2 4.3 18l3.2-3.2"/><path d="M19.7 12.8v1.6a3.6 3.6 0 0 1-3.6 3.6H4.4"/></svg></span>Tekrar</button>
 </nav>
 <div class="toast" id="toast"></div>
 <script>
@@ -225,6 +234,15 @@ function playItems(items,o){
 
 // =============== Porte çizimi (SVG) ===============
 const NS='http://www.w3.org/2000/svg';
+const ICP={pencil:'<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 7.5l3 3"/>',
+  building:'<path d="M4.5 21V9.5L12 4l7.5 5.5V21"/><path d="M9.5 21v-5h5v5M9 11.5h1.5M13.5 11.5H15"/>',
+  rotate:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/>',ear:'<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 14.5h3.2V21H5a1 1 0 0 1-1-1zM20 14.5h-3.2V21H19a1 1 0 0 0 1-1z"/>',
+  note:'<path d="M9 18V5.5l11-2.3V16"/><circle cx="6.3" cy="18" r="2.7"/><circle cx="17.3" cy="16" r="2.7"/>',keys:'<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M8 19.5v-6M12 19.5v-6M16 19.5v-6"/>',
+  book:'<path d="M12 6.6C10 5.1 7 4.6 3.2 5v13.2c3.8-.4 6.8.1 8.8 1.6 2-1.5 5-2 8.8-1.6V5C17 4.6 14 5.1 12 6.6zM12 6.6v13.2"/>',
+  doc:'<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14 3v5h5M9 12.5h6.5M9 16.5h6.5"/>',spark:'<path d="M12 3.5v4M12 16.5v4M3.5 12h4M16.5 12h4M6 6l2.6 2.6M15.4 15.4 18 18M6 18l2.6-2.6M15.4 8.6 18 6"/>',
+  exam:'<path d="M9 3.5h6v3H9z"/><path d="M7.5 5H5.5v16h13V5h-2"/><path d="M9 13l2.2 2.2L15.5 11"/>',tv:'<rect x="3" y="5" width="18" height="12" rx="1.8"/><path d="M8.5 21h7M12 17v4"/>',
+  refresh:'<path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/>'};
+function ic(n){const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','ic');s.setAttribute('aria-hidden','true');s.innerHTML=ICP[n]||'';return s}
 const MUSIC='"Apple Symbols","Noto Music","Bravura","Segoe UI Symbol",serif',SERIF='Georgia,"Times New Roman",serif';
 const HALF=6,TOP=40,BOT=88;
 const CLEF={treble:{base:30,glyph:'\u{1D11E}',gy:BOT+15,gs:84},bass:{base:18,glyph:'\u{1D122}',gy:BOT-1,gs:64}};
@@ -834,7 +852,7 @@ let view='ana';
 function go(v){stopAll();if(typeof clearQT==='function')clearQT();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-const APP_VER='19 · 29.12.2026';
+const APP_VER='20 · 29.12.2026';
 async function forceUpdate(){
   toast('Güncelleniyor…');
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
@@ -849,23 +867,23 @@ RENDER.ana=function(){
   v.append(h('h1',null,'Solfej Defteri'),h('div',{class:'muted small'},'Konservatuvar solfej defterindeki tüm çalışmalar: konu tekrarı, gam-arpej, kulak ve test.'));
   const st=store.get('stats',{});const total=Object.values(st).reduce((a,t)=>a+t.n,0);
   v.append(h('div',{class:'hero'},h('div',{class:'row',style:'justify-content:space-between'},h('div',null,h('b',null,String(streak())),h('div',{class:'small'},'gün üst üste çalışma')),h('div',{style:'text-align:right'},h('b',null,String(total)),h('div',{class:'small'},'cevaplanan soru')))));
-  v.append(h('button',{class:'btn primary big',on:{click:()=>{go('test');startQuiz(TOPICS.map(t=>t.id),30)}}},'✏️ Karışık tekrar · 30 soru'));
+  v.append(h('button',{class:'btn primary big',on:{click:()=>{go('test');startQuiz(TOPICS.map(t=>t.id),30)}}},ic('pencil'),'Karışık tekrar · 30 soru'));
   v.append(examCard());
-  v.append(h('div',{class:'card hoca'},h('div',{style:'font-weight:700'},'⭐ Tonalite apartmanı'),h('div',{class:'small muted',style:'margin:4px 0 8px'},'Do M – La m · Sol M – Mi m (Fa♯) · Fa M – Re m (Si♭). Bu sıralamaya dikkat, arada karıştırabilirsin!'),
-    h('div',{class:'grid2'},h('button',{class:'btn',on:{click:()=>{go('konu');const d=[...document.querySelectorAll('#v-konu details')].find(x=>x.textContent.includes('Tonalite apartmanı'));if(d){d.open=true;d.scrollIntoView({behavior:'smooth'})}}}},'🏢 Apartmanı gör'),h('button',{class:'btn primary',on:{click:()=>{go('test');startQuiz(['tonalite'],20)}}},'20 soru'))));
-  v.append(h('button',{class:'btn big',disabled:wr.length?null:true,on:{click:()=>{go('test');startWrong()}}},`🔁 Yanlışlarım (${wr.length})`));
+  v.append(h('div',{class:'card hoca'},h('div',{style:'font-weight:700'},'Tonalite apartmanı'),h('div',{class:'small muted',style:'margin:4px 0 8px'},'Do M – La m · Sol M – Mi m (Fa♯) · Fa M – Re m (Si♭). Bu sıralamaya dikkat, arada karıştırabilirsin!'),
+    h('div',{class:'grid2'},h('button',{class:'btn',on:{click:()=>{go('konu');const d=[...document.querySelectorAll('#v-konu details')].find(x=>x.textContent.includes('Tonalite apartmanı'));if(d){d.open=true;d.scrollIntoView({behavior:'smooth'})}}}},ic('building'),'Apartmanı gör'),h('button',{class:'btn primary',on:{click:()=>{go('test');startQuiz(['tonalite'],20)}}},'20 soru'))));
+  v.append(h('button',{class:'btn big',disabled:wr.length?null:true,on:{click:()=>{go('test');startWrong()}}},ic('rotate'),`Yanlışlarım (${wr.length})`));
   v.append(h('div',{class:'grid2'},
-    h('button',{class:'btn big',on:{click:()=>{kulakMode='aralik';go('kulak')}}},'👂 Aralık kulağı'),
-    h('button',{class:'btn big',on:{click:()=>{kulakMode='dikte';go('kulak')}}},'🎼 Dikte'),
-    h('button',{class:'btn big',on:{click:()=>go('gam')}},'🎹 Gam & arpej'),
-    h('button',{class:'btn big',on:{click:()=>go('konu')}},'📖 Konu özetleri')));
+    h('button',{class:'btn big',on:{click:()=>{kulakMode='aralik';go('kulak')}}},ic('ear'),'Aralık kulağı'),
+    h('button',{class:'btn big',on:{click:()=>{kulakMode='dikte';go('kulak')}}},ic('note'),'Dikte'),
+    h('button',{class:'btn big',on:{click:()=>go('gam')}},ic('keys'),'Gam & arpej'),
+    h('button',{class:'btn big',on:{click:()=>go('konu')}},ic('book'),'Konu özetleri')));
   const card=h('div',{class:'card'},h('h3',{style:'margin-top:0'},'Konulara göre durum'),h('div',{class:'muted small'},'Son 20 cevaptaki başarı. Bir konuya dokun → o konudan 20 soru.'));
   TOPICS.forEach(t=>{const p=pct(t.id);card.append(h('div',{class:'topicrow',style:'cursor:pointer',on:{click:()=>{go('test');startQuiz([t.id],20)}}},h('div',{class:'nm'},t.name),h('div',{class:'bar'},h('i',{style:`width:${p||0}%;${p!=null&&p<60?'background:var(--bad)':''}`})),h('div',{class:'pc'},p==null?'–':p+'%')))});
   v.append(card);
   v.append(h('p',{class:'muted small',style:'text-align:center'},'Kulaklıkla daha iyi duyulur. İlk açılıştan sonra internetsiz çalışır.'));
   if(typeof IS_TV!=='undefined'&&IS_TV){const z=()=>Math.round(store.get('tvzoom',.85)*100)+'%';const lab=h('b',null,z());const ch=d=>()=>{const nz=Math.min(1.4,Math.max(.6,Math.round((store.get('tvzoom',.85)+d)*100)/100));store.set('tvzoom',nz);applyTvZoom();lab.textContent=z()};
-    v.append(h('div',{class:'card row',style:'justify-content:center;gap:12px'},h('span',null,'📺 Ekran boyutu'),h('button',{class:'btn',on:{click:ch(-.05)}},'− Küçült'),lab,h('button',{class:'btn',on:{click:ch(.05)}},'+ Büyüt')))}
-  v.append(h('div',{style:'text-align:center;margin:6px 0 10px'},h('span',{class:'pill'},'Sürüm '+APP_VER),' ',h('button',{class:'chip',on:{click:forceUpdate}},'🔄 Güncellemeyi al')));
+    v.append(h('div',{class:'card row',style:'justify-content:center;gap:12px'},h('span',{class:'row',style:'gap:6px'},ic('tv'),'Ekran boyutu'),h('button',{class:'btn',on:{click:ch(-.05)}},'− Küçült'),lab,h('button',{class:'btn',on:{click:ch(.05)}},'+ Büyüt')))}
+  v.append(h('div',{style:'text-align:center;margin:6px 0 10px'},h('span',{class:'pill'},'Sürüm '+APP_VER),' ',h('button',{class:'chip',style:'display:inline-flex;align-items:center;gap:6px',on:{click:forceUpdate}},ic('refresh'),'Güncellemeyi al')));
 };
 
 // ---------- KONULAR ----------
@@ -886,12 +904,12 @@ RENDER.konu=function(){
     `<p class="uyari">⚠️ <b>Bu sıralamaya dikkat, arada karıştırabilirsin!</b></p>
     <p>Beşliler çemberini apartman gibi düşün. <b>Aynı kattaki iki daire aynı donanımı paylaşır.</b> Solda majör, sağda komşusu minör oturur.</p>
     <div id="apt-slot"></div>
-    <p>⬆️ <b>Bir kat yukarı</b> = Do'dan 5 ses yukarı → <b>Sol</b>. Bir <b>diyez</b> eklenir (Fa♯).<br>⬇️ <b>Bir kat aşağı</b> = Do'dan 5 ses aşağı → <b>Fa</b>. Bir <b>bemol</b> eklenir (Si♭).</p>
+    <p>↑ <b>Bir kat yukarı</b> = Do'dan 5 ses yukarı → <b>Sol</b>. Bir <b>diyez</b> eklenir (Fa♯).<br>↓ <b>Bir kat aşağı</b> = Do'dan 5 ses aşağı → <b>Fa</b>. Bir <b>bemol</b> eklenir (Si♭).</p>
     <p>🔑 Komşuyu bulma: majörden <b>m3 (1,5 perde) aşağı in</b> → minör. Do→La, Sol→Mi, Fa→Re.</p>
     <p class="small muted">Dairelere dokun: o tonalitenin gamı çalar.</p>`,
     testBtn('tonalite'));
   {const pr=(a,b,lab)=>[{...n(a),dur:'w'},{...n(b),dur:'w',label:lab,bar:true}];const sc=(id,kind,dir)=>{const tg=scaleTarget(TON(id),kind,dir);const it=[];tg.forEach((m,mi)=>m.forEach((x,j)=>it.push({...x,dur:'q',bar:mi<tg.length-1&&j===m.length-1})));return it};
-  K('📝 Sınav hazırlık (ödevler)','sınav',
+  K('Sınav hazırlık (ödevler)','sınav',
     `<p>Sınav bu ödev sayfası gibi olacak: <b>1)</b> verilen seslerin üzerine aralık kurma, <b>2)</b> verilen aralıkları tanımlama, <b>3)</b> tonaliteleri (gam / arpej) çıkıcı-inici yazma.</p>
     <p class="uyari">⚠️ <b>Bunlara dikkat, arada karıştırabilirsin:</b></p>
     <p>🔢 <b>Rakam hesabı:</b> önce harfleri say (Re-Mi-Fa = 3'lü), sonra perdeyi kontrol et. ♯ ve ♭ rakamı değiştirmez.</p>
@@ -1074,7 +1092,7 @@ function apartment(){
   APT.forEach(f=>{
     const fl=h('div',{class:'fl'+(f.k===-1?' ground':'')});
     const kb=staffBox([],{key:f.k,end:false,width:96});kb.style.margin='0';kb.svg.setAttribute('height','70');kb.svg.setAttribute('viewBox','0 30 96 75');kb.svg.setAttribute('width','80');
-    fl.append(h('div',{class:'lab'},h('span',null,f.k===1?'⬆️ Üst kat · 1 diyez (Fa♯)':f.k===0?'Zemin kat · işaretsiz':'⬇️ Alt kat · 1 bemol (Si♭)'),kb));
+    fl.append(h('div',{class:'lab'},h('span',null,f.k===1?'↑ Üst kat · 1 diyez (Fa♯)':f.k===0?'Zemin kat · işaretsiz':'↓ Alt kat · 1 bemol (Si♭)'),kb));
     [[f.maj,f.majT,'majör'],[f.min,f.minT,'minör']].forEach(([nmT,id,tp])=>{const T=TON(id);const d=h('button',{class:'door'},nmT,h('small',null,f.don));
       d.onclick=()=>{const g=gamNotes(T,T.minor?'nat':'maj');playItems(g.up.map(x=>({...x,dur:'e'})),{bpm:90})};fl.append(d)});
     a.append(fl);
@@ -1350,7 +1368,7 @@ function drawQ(){
   const v=$('v-test');v.innerHTML='';const q=quiz.qs[quiz.i];
   if(!q){return drawEnd()}
   const tn=TOPICS.find(t=>t.id===q.topic);
-  v.append(h('div',{class:'row',style:'justify-content:space-between;margin-top:8px'},h('span',{class:'pill'},(quiz.review?'Yanlışlarım · ':'')+(q.sec?'📝 '+SEC[q.sec]:(tn?tn.name:''))),h('span',{class:'muted small'},(quiz.i+1)+' / '+quiz.qs.length)));
+  v.append(h('div',{class:'row',style:'justify-content:space-between;margin-top:8px'},h('span',{class:'pill'},(quiz.review?'Yanlışlarım · ':'')+(q.sec?SEC[q.sec]:(tn?tn.name:''))),h('span',{class:'muted small'},(quiz.i+1)+' / '+quiz.qs.length)));
   v.append(h('div',{class:'bar',style:'margin:8px 0'},h('i',{style:`width:${100*quiz.i/quiz.qs.length}%`})));
   const card=h('div',{class:'card'});v.append(card);
   if(q._re)card.append(h('div',{class:'pill',style:'background:var(--accent-soft);color:var(--accent);margin-bottom:6px'},'🔁 Tekrar: bu soruyu kaçırmıştın — şimdi doğrusunu bul!'));
@@ -1557,9 +1575,9 @@ function examSummary(qs){
   else c.append(h('div',{class:'small',style:'margin-top:8px'},'Hepsi doğru, sınava hazırsın! 🎉'));
   return c;
 }
-function examCard(){return h('div',{class:'card hoca'},h('div',{style:'font-weight:700'},'📝 Sınav hazırlık'),h('div',{class:'small muted',style:'margin:4px 0 8px'},'Ödev sayfaları gibi: aralık kurma/tanımlama, gam-arpej yazma, nota değeri toplama, sıralama, ölçü çizgisi, donanım-E-Ç-S. Şık yok, sınavdaki gibi yazarak çözülür.'),
-  h('div',{class:'grid2'},h('button',{class:'btn',on:{click:()=>startExam('odev')}},'📄 23.12 ödevi'),h('button',{class:'btn',on:{click:()=>startExam('odev2912')}},'📄 26–29.12 ödevi')),
-  h('button',{class:'btn primary',style:'width:100%;margin-top:8px',on:{click:()=>startExam('yeni')}},'🆕 Yeni sınav provası (22 soru)'))}
+function examCard(){return h('div',{class:'card hoca'},h('div',{class:'row',style:'font-weight:700;gap:6px'},ic('exam'),'Sınav hazırlık'),h('div',{class:'small muted',style:'margin:4px 0 8px'},'Ödev sayfaları gibi: aralık kurma/tanımlama, gam-arpej yazma, nota değeri toplama, sıralama, ölçü çizgisi, donanım-E-Ç-S. Şık yok, sınavdaki gibi yazarak çözülür.'),
+  h('div',{class:'grid2'},h('button',{class:'btn',on:{click:()=>startExam('odev')}},ic('doc'),'23.12 ödevi'),h('button',{class:'btn',on:{click:()=>startExam('odev2912')}},ic('doc'),'26–29.12 ödevi')),
+  h('button',{class:'btn primary',style:'width:100%;margin-top:8px',on:{click:()=>startExam('yeni')}},ic('spark'),'Yeni sınav provası (22 soru)'))}
 // =============== 29.12: değer toplama · sıralama · ölçü çizgisi · tonalite bulma · E-Ç-S ===============
 const VAL=[['w',0,'Birlik',4],['h',1,'Noktalı ikilik',3],['h',0,'İkilik',2],['q',1,'Noktalı dörtlük',1.5],['q',0,'Dörtlük',1],['e',1,'Noktalı sekizlik',.75],['e',0,'Sekizlik',.5],['s',0,'On altılık',.25]];
 const VALN={};VAL.forEach(v=>VALN[v[2]]=v);
