@@ -424,8 +424,26 @@ const COMP=[
 // =============== Soru üreticiler ===============
 // Soru: {topic,prompt,staff:{items,o},play:{items,bpm}?,options,answer,explain} | {type:'order',items,answerOrder}
 let LVL=store.get('lvl','zor'),TIMED=store.get('timed',true);
+const NOTE_RE=/^(Do|Re|Mi|Fa|Sol|La|Si)(♯|♭)?$/;
+const nameOfLA=(l,a)=>NAMES[((l%7)+7)%7]+(a===1?'♯':a===-1?'♭':'');
+const IVTRAP={m2:['M2','m3'],M2:['m2','M3','m3'],m3:['M3','M2','m2'],M3:['m3','T4','M2'],T4:['M3','m3','T8'],T8:['T4']};
+function autoTraps(prompt,correct){
+  if(correct==null)return [];
+  if(IVTRAP[correct])return IVTRAP[correct];
+  const lc=x=>String(x).toLocaleLowerCase('tr-TR');const tn=TONS.find(t=>lc(t.name)===lc(correct));if(tn){const cap=/Majör/.test(correct)||/Majör/.test(prompt);const fx=x=>cap?x.replace('majör','Majör'):x;const rel=TONS.find(t=>t.key===tn.key&&t!==tn);const same=TONS.filter(t=>t.minor===tn.minor&&t!==tn).map(t=>t.name);return [rel&&rel.name,...same].filter(Boolean).map(fx)}
+  if(!/(yazarsan|üzerine|altına|ÜSTÜNE|ALTINA|olmalı|sesi hangisi|sansible|yeden|hangi ses)/i.test(prompt)||/(DEĞİL|değil|yanlış)/i.test(prompt))return [];
+  const m=String(correct).match(NOTE_RE);if(!m)return [];const l=NAMES.indexOf(m[1]),a=m[2]==='♯'?1:m[2]==='♭'?-1:0;const out=[];
+  [-1,0,1].forEach(x=>{if(x!==a)out.push(nameOfLA(l,x))});
+  const p=(SEMI[l]+a+12)%12;for(const dl of [-1,1]){const l2=(l+dl+7)%7;const a2=((p-SEMI[l2]+18)%12)-6;if(a2>=-1&&a2<=1)out.push(nameOfLA(l2,a2))}
+  [-1,1].forEach(dl=>out.push(nameOfLA(l+dl,a)));
+  return out.filter(x=>x!==correct);
+}
 function mc(topic,prompt,correct,wrongs,explain,extra){
-  const opts=shuffle([correct].concat(shuffle([...new Set(wrongs)].filter(w=>w!==correct)).slice(0,LVL==='zor'?5:3)));
+  const k=LVL==='zor'?5:3;const W=shuffle([...new Set(wrongs)].filter(w=>w!==correct));
+  const T=shuffle([...new Set([...((extra&&extra.traps)||[]),...autoTraps(prompt,correct)])].filter(w=>w!==correct&&w!=null));
+  const lc=x=>String(x).toLocaleLowerCase('tr-TR');const seen=new Set([lc(correct)]);const pool=[];
+  [...T.slice(0,LVL==='zor'?3:2),...W,...T.slice(3)].forEach(x=>{const kx=lc(x);if(!seen.has(kx)&&pool.length<k){seen.add(kx);pool.push(x)}});
+  const opts=shuffle([correct].concat(pool));
   return Object.assign({topic,prompt,options:opts,answer:opts.indexOf(correct),explain},extra||{});
 }
 const GEN={
@@ -536,7 +554,7 @@ gam(){
     return mc('gam',`${T.name} ${arm?'armonik':'melodik'} gamda çıkarken tizleşen ${arm?'ses':'sesler'}?`,c,w,arm?`${T.name} armonikte 7. ses ${nm(s[6])} olur (yeden ses/sansible).`:`${T.name} melodikte çıkarken 6. ve 7. sesler: ${nm(s[5])}, ${nm(s[6])}; inerken doğal hâline döner.`)}
   if(r===3){const T=pick(TONS);const sn=nm(T.minor?scaleUp(n(T.t),PAT.arm)[6]:scaleUp(n(T.t),PAT.maj)[6]);
     return mc('gam',`${T.name} tonunun sansible'ı (yeden sesi) hangisi?`,sn,['Si','Sol♯','Fa♯','Re♯','Mi','Do♯','Fa','Sol'],`Sansible = ton sesine en yakın (yarım ses altındaki) 7. ses. ${T.name}: ${sn}.`)}
-  if(r===4){const T=pick(TONS);return mc('gam',`${T.name} tonunun donanımı (anahtar yanındaki işaret)?`,keyName(T.key),[keyName(0),keyName(1),keyName(-1),'2 diyez: Fa♯, Do♯'],`${T.name}: ${keyName(T.key)}. Do M–La m, Sol M–Mi m, Fa M–Re m aynı donanımı paylaşır.`)}
+  if(r===4){const T=pick(TONS);const KT={Lam:'1 diyez: Sol♯',Mim:'2 diyez: Fa♯, Re♯',Rem:'1 bemol, 1 diyez: Si♭, Do♯',SolM:'2 diyez: Fa♯, Do♯',FaM:'2 bemol: Si♭, Mi♭',DoM:'1 bemol: Si♭'};return mc('gam',`${T.name} tonunun donanımı (anahtar yanındaki işaret)?`,keyName(T.key),[keyName(0),keyName(1),keyName(-1),'2 diyez: Fa♯, Do♯',KT[T.id]],`${T.name}: ${keyName(T.key)}. Do M–La m, Sol M–Mi m, Fa M–Re m aynı donanımı paylaşır.`)}
   if(r===5){const sh=Math.random()<.5;return mc('gam',sh?'Diyezlerin sıralaması hangisi?':'Bemollerin sıralaması hangisi?',sh?'Fa Do Sol Re La Mi Si':'Si Mi La Re Sol Do Fa',['Fa Do Sol Re La Mi Si','Si Mi La Re Sol Do Fa','Do Re Mi Fa Sol La Si','Sol Re La Mi Si Fa Do'],'Diyez: Fa Do Sol Re La Mi Si. Bemol bunun tersi: Si Mi La Re Sol Do Fa.')}
   if(r===6){ // portede gam tanı
     const opts=[];TONS.forEach(T=>{if(T.minor)['nat','arm','mel'].forEach(t=>opts.push([T,t]));else opts.push([T,'maj'])});
@@ -561,7 +579,7 @@ arpej(){
 },
 fa(){
   const r=rnd(5);
-  if(r<=2){const d=16+rnd(13);const x={d,a:0};return mc('fa','Fa anahtarındaki bu nota hangisi?',nm(x),NAMES.slice(),`Fa anahtarında 4. çizgi Fa'dır. Bu nota: ${nm(x)}.`,{staff:{items:[Object.assign({},x,{dur:'w'})],o:{clef:'bass',end:false,width:150}},play:{items:[Object.assign({},x,{dur:'h'})],bpm:60}})}
+  if(r<=2){const d=16+rnd(13);const x={d,a:0};return mc('fa','Fa anahtarındaki bu nota hangisi?',nm(x),NAMES.slice(),`Fa anahtarında 4. çizgi Fa'dır. Bu nota: ${nm(x)}. (Sol anahtarı gibi okursan ${nm({d:x.d+12,a:0})} sanırsın — tuzak!)`,{traps:[nm({d:x.d+12,a:0}),nm({d:x.d+1,a:0}),nm({d:x.d-1,a:0})],staff:{items:[Object.assign({},x,{dur:'w'})],o:{clef:'bass',end:false,width:150}},play:{items:[Object.assign({},x,{dur:'h'})],bpm:60}})}
   if(r===3){const ln=Math.random()<.5;return mc('fa',`Fa anahtarında ${ln?'çizgilerdeki':'boşluklardaki'} sesler (aşağıdan yukarı)?`,ln?'Sol Si Re Fa La':'La Do Mi Sol',['Sol Si Re Fa La','La Do Mi Sol','Mi Sol Si Re Fa','Fa La Do Mi'],'Fa anahtarı çizgiler: Sol Si Re Fa La; boşluklar: La Do Mi Sol.')}
   return mc('fa','Fa anahtarı hangi çizgiye yazılır?','4. çizgi',['4. çizgi','2. çizgi','3. çizgi','5. çizgi'],'4. çizgi Fa anahtarı: anahtarın iki noktası 4. çizgiyi (Fa) sarar.');
 },
@@ -769,7 +787,7 @@ arpej(){
   return mc('arpej',`${T.name} çıkıcı-inici arpejin ${k[1]} sesi hangisi?`,nm(ar[k[0]]),s.slice(0,7).map(nm),`${T.name} arpej: ${ar.map(nm).join(' ')}.`);
 },
 fa(){
-  const x=rb(13,30,.3);const wr=[-1,0,1].filter(a=>a!==(x.a||0)).map(a=>nm({d:x.d,a}));wr.push(nm({d:x.d+1,a:x.a}),nm({d:x.d-1,a:x.a}),nm({d:x.d+2,a:0}),nm({d:x.d-2,a:0}));
+  const x=rb(13,30,.3);const wr=[-1,0,1].filter(a=>a!==(x.a||0)).map(a=>nm({d:x.d,a}));wr.push(nm({d:x.d+12,a:x.a}),nm({d:x.d+1,a:x.a}),nm({d:x.d-1,a:x.a}),nm({d:x.d+2,a:0}),nm({d:x.d-2,a:0}));
   return mc('fa','Fa anahtarındaki bu nota hangisi?',nm(x),wr,`Fa anahtarında 4. çizgi Fa. Bu nota: ${nm(x)}${x.d<16||x.d>26?' (ek çizgili)':''}.`,{staff:{items:[wn(x)],o:{clef:'bass',end:false,width:150}},play:{items:[{...x,dur:'h'}],bpm:60}});
 },
 gurluk(){
@@ -792,7 +810,7 @@ besteci(){
 function qKey(q){if(q.key)return q.key;return q.prompt+'|'+(q.type==='order'?q.answerOrder.join(','):q.options?q.options[q.answer]:String(q.ansText))+'|'+(q.staff?JSON.stringify(q.staff.items.map(x=>[x.d,x.a,x.dur,x.dot?1:0,x.tri?1:0,x.color?1:0,(x.chord||[]).map(c=>[c.d,c.a])])):'')+(q.play&&!q.staff?'|'+JSON.stringify(q.play.items.map(x=>[x.d,x.dur,x.dot?1:0,x.tri?1:0])):'')}
 function makeQ(topic,avoid){
   let last=null;
-  for(let k=0;k<25;k++){try{const useH=LVL==='zor'&&HARD[topic]&&Math.random()<.8;const q=(useH?HARD:GEN)[topic]();
+  for(let k=0;k<25;k++){try{const useH=LVL==='zor'&&HARD[topic]&&Math.random()<.9;const q=(useH?HARD:GEN)[topic]();
     if(!q||!(q.type==='order'||q.answer>=0||['write','ivid','scale','bars','ecs'].includes(q.type)))continue;q.key=qKey(q);last=q;if(!avoid||!avoid.has(q.key))return q}catch(e){console.error(e)}}
   return last;
 }
@@ -816,7 +834,7 @@ let view='ana';
 function go(v){stopAll();if(typeof clearQT==='function')clearQT();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-const APP_VER='18 · 29.12.2026';
+const APP_VER='19 · 29.12.2026';
 async function forceUpdate(){
   toast('Güncelleniyor…');
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
@@ -1310,9 +1328,22 @@ function startQuiz(topics,count){
   quiz={qs,i:0,score:0,wrongs:[],done:false,review:false,timed:TIMED&&LVL==='zor',t0:Date.now()};drawQ();
 }
 function startWrong(){const wr=store.get('wrong',[]);if(!wr.length){toast('Yanlış yok 🎉');return}
-  const qs=shuffle(wr).slice(0,30).map(w=>{const q=JSON.parse(JSON.stringify(w.q));if(!q.options&&q.type!=='order')return q;if(q.type!=='order'){const c=q.options[q.answer];q.options=shuffle(q.options);q.answer=q.options.indexOf(c)}else q.items=shuffle(q.items);return q});
+  const qs=shuffle(wr).slice(0,30).map(w=>{const q=cleanQ(JSON.parse(JSON.stringify(w.q)));if(!q.options&&q.type!=='order')return q;if(q.type!=='order'){const c=q.options[q.answer];q.options=shuffle(q.options);q.answer=q.options.indexOf(c)}else q.items=shuffle(q.items);return q});
   quiz={qs,i:0,score:0,wrongs:[],done:false,review:true,timed:TIMED&&LVL==='zor'};drawQ()}
 const DARKQ=()=>{const c=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();return c&&parseInt(c.replace('#','').slice(0,2),16)<80};
+const HINT={aralik:'Önce harfleri say (rakam), sonra perdeleri say: Mi–Fa ve Si–Do yarım perde, diğerleri tam perde. İşaretleri unutma!',
+  isaret:'Değiştirici işaret ölçü sonuna kadar geçerli, ♮ onu iptal eder, ölçü çizgisinden sonra biter. Donanımdaki işaret her ölçüde geçerlidir.',
+  deger:'Vuruşları topla: birlik 4, ikilik 2, dörtlük 1, sekizlik ½, on altılık ¼. Nokta, notanın yarısı kadar ekler. Cevap nota değeri!',
+  olcu:'Üstteki rakam vuruş sayısı, alttaki süre birimi. Ölçüdeki vuruşları tek tek say.',bilesik:'6/8: iki zaman, her zaman 3 sekizlik (noktalı dörtlük). “1 ve ve 2 ve ve” diye say.',
+  ritim:'Dört on altılık = ta fa te fe; sekizlik iki heceyi birleştirir. Triyole: 3 sekizlik 1 vuruşa sığar.',gurluk:'p = piano (hafif), f = forte (güçlü), m = mezzo (orta). İki harf daha uç demek.',
+  artik:'Notanın üstündeki işarete iyi bak: nokta, çizgi, ok başı (>) ya da yay.',tonalite:'Aynı katta oturanlar aynı donanımı paylaşır; minör, majörün m3 (1,5 perde) altındadır. Sansible donanıma yazılmaz!',
+  derece:'Eksen’den başlayarak dereceleri say: E = 1., AÇ = 4., Ç = 5., S = 7. Minörde 7. ses tizleşir.',gam:'Tam/yarım dizilişini say. Minörde hangi tür olduğuna ve çıkıcı mı inici mi olduğuna bak.',
+  arpej:'Arpej 1 – 3 – 5 – 8; inerken sansible üzerinden tona dönülür. Minörde sansible tizdir.',fa:'Fa anahtarı! Sol anahtarı gibi okuma. 4. çizgi Fa; çizgiler Sol Si Re Fa La, boşluklar La Do Mi Sol.',
+  besteci:'Barok en eski, sonra Klasik, sonra Romantik dönem gelir.'};
+function cleanQ(q){['_try','_dis','_hint','_ok','_re','_reN'].forEach(k=>delete q[k]);return q}
+function requeue(q){if(!quiz||(q._reN||0)>=2)return;const c=JSON.parse(JSON.stringify(q));const reN=(q._reN||0)+1;cleanQ(c);c._re=1;c._reN=reN;
+  if(c.options){const a=c.options[c.answer];c.options=shuffle(c.options);c.answer=c.options.indexOf(a)}else if(c.type==='order'&&!/^\d+$/.test(c.items[0]))c.items=shuffle(c.items);
+  const pos=Math.min(quiz.qs.length,quiz.i+3+rnd(3));quiz.qs.splice(pos,0,c)}
 let qTimer=null,qTimeEl=null;function clearQT(){if(qTimer){clearInterval(qTimer);qTimer=null}if(qTimeEl){qTimeEl.classList.remove('blink');qTimeEl=null}}
 function drawQ(){
   clearQT();
@@ -1322,14 +1353,23 @@ function drawQ(){
   v.append(h('div',{class:'row',style:'justify-content:space-between;margin-top:8px'},h('span',{class:'pill'},(quiz.review?'Yanlışlarım · ':'')+(q.sec?'📝 '+SEC[q.sec]:(tn?tn.name:''))),h('span',{class:'muted small'},(quiz.i+1)+' / '+quiz.qs.length)));
   v.append(h('div',{class:'bar',style:'margin:8px 0'},h('i',{style:`width:${100*quiz.i/quiz.qs.length}%`})));
   const card=h('div',{class:'card'});v.append(card);
+  if(q._re)card.append(h('div',{class:'pill',style:'background:var(--accent-soft);color:var(--accent);margin-bottom:6px'},'🔁 Tekrar: bu soruyu kaçırmıştın — şimdi doğrusunu bul!'));
   card.append(h('div',{style:'font-size:18px;font-weight:700;line-height:1.35'},q.prompt));
   let box=null;
   if(q.staff){box=staffBox(q.staff.items,q.staff.o);card.append(box)}
   if(q.play){card.append(h('button',{class:'play',style:'margin-top:4px',on:{click:()=>playItems(q.play.items,{bpm:q.play.bpm,countIn:q.play.countIn,onNote:i=>box&&box.svg.hl(i)})}},'▶ Dinle'))}
   let answered=false;
-  const after=(ok,detail)=>{
-    clearQT();if(answered)return;answered=true;q._ok=ok;record(q.topic,ok,q);if(ok)quiz.score++;else quiz.wrongs.push(q);
-    card.append(h('div',{class:'fb '+(ok?'ok':'bad')},(ok?'✓ Doğru! ':'✗ Yanlış. ')+(detail||'')+(q.explain||'')));
+  if(q._hint)card.insertBefore(h('div',{class:'uyari small',style:'margin:8px 0'},'💡 İkinci şans: ',q._hint),card.children[1]);
+  const after=(ok,detail,hint)=>{
+    clearQT();if(answered)return;answered=true;
+    if(!ok&&!q._try){ // ilk yanlış: doğruyu gösterme, ipucu ver, tekrar denesin
+      q._try=2;q._hint=(hint?hint+' ':'')+(String(detail||'').startsWith('⏱')?'⏱ Süre doldu. ':'')+(q.hint||HINT[q.topic]||'Soruyu yeniden, dikkatle oku.');
+      card.append(h('div',{class:'fb bad'},'✗ Olmadı — doğrusunu sen bul! ',h('b',null,'Bir şans daha.'),h('div',{style:'margin-top:6px'},'💡 '+q._hint)));
+      const rb_=h('button',{class:'btn primary big'},'↺ Tekrar dene');rb_.onclick=()=>{stopAll();drawQ()};card.append(rb_);
+      try{rb_.focus({preventScroll:true})}catch(_){rb_.focus()}rb_.scrollIntoView({behavior:'smooth',block:'nearest'});return}
+    const first=ok&&!q._try;q._ok=first;record(q.topic,first,q);
+    if(first){if(!q._re)quiz.score++;else quiz.reOk=(quiz.reOk||0)+1}else{if(!q._re)quiz.wrongs.push(q);requeue(q)}
+    card.append(h('div',{class:'fb '+(ok?'ok':'bad')},(ok?(q._try?'✓ Doğru — ama ikinci denemede. Bu soru birazdan yine gelecek! ':'✓ Doğru! '):'✗ Yanlış. Doğrusunu iyi incele, birazdan yine soracağım! ')+(detail||'')+(q.explain||'')));
     if(q.revealMulti){q.revealMulti.forEach(it=>card.append(fitBox(it,Object.assign({names:true},q.revealO||{}))))}
     else if(q.revealItems){card.append(staffBox(q.revealItems,Object.assign({names:true},q.revealO||{})))}
     else if(q.reveal&&q.staff){card.append(staffBox(q.staff.items,Object.assign({},q.staff.o,{names:true})))}
@@ -1348,12 +1388,14 @@ function drawQ(){
     const opts=h('div',{class:'opts'});
     q.items.forEach(it=>{const b=h('button',{class:'opt'},it);b.onclick=()=>{if(answered||b.disabled)return;picked.push(it);b.disabled=true;b.classList.add('sel');
       if(picked.length===1)pk.innerHTML='';pk.append(h('span',null,it));
-      if(picked.length===q.items.length){const ok=picked.join('|')===q.answerOrder.join('|');after(ok,ok?'':'Doğru sıra: '+q.answerOrder.join(' → ')+'. ')}};opts.append(b)});
+      if(picked.length===q.items.length){const ok=picked.join('|')===q.answerOrder.join('|');const kk=picked.findIndex((x,j)=>x!==q.answerOrder[j]);after(ok,ok?'':'Doğru sıra: '+q.answerOrder.join(' → ')+'. ',kk>0?`İlk ${kk} tanesi doğru sıradaydı, sonrası karışık.`:'İlk seçimin yanlış.')}};opts.append(b)});
     const undo=h('button',{class:'btn',style:'margin-top:8px'},'↺ Baştan');undo.onclick=()=>{if(answered)return;drawQ()};
     card.append(pk,opts,undo);
   }else{
     const opts=h('div',{class:'opts'});
-    q.options.forEach((o,i)=>{const b=h('button',{class:'opt'},o);if(q.optVals&&VALN[o]){b.textContent='';b.classList.add('optv');b.append(miniVal(VALN[o]),h('span',null,o))}b.onclick=()=>{if(answered)return;const ok=i===q.answer;[...opts.children].forEach((x,k)=>{if(k===q.answer)x.classList.add('ok');else if(x===b)x.classList.add('bad')});after(ok)};opts.append(b)});
+    q.options.forEach((o,i)=>{const b=h('button',{class:'opt'},o);if(q.optVals&&VALN[o]){b.textContent='';b.classList.add('optv');b.append(miniVal(VALN[o]),h('span',null,o))}
+      if(q._dis&&q._dis.includes(i)){b.disabled=true;b.classList.add('bad');b.style.opacity='.45'}
+      b.onclick=()=>{if(answered||b.disabled)return;const ok=i===q.answer;const fin=ok||q._try;[...opts.children].forEach((x,k)=>{if(k===q.answer&&fin)x.classList.add('ok');else if(x===b)x.classList.add('bad')});if(!ok)q._dis=(q._dis||[]).concat([i]);after(ok)};opts.append(b)});
     if(q.options.some(o=>o.length>24)&&!q.optVals)opts.style.gridTemplateColumns='1fr';
     card.append(opts);
   }
@@ -1364,16 +1406,16 @@ function drawQ(){
     if(document.documentElement.classList.contains('tv')){const nb=document.querySelector('nav.tabbar');if(nb)tb.style.top=nb.offsetHeight+'px'}
     const paint=left=>{const f=left/lim,hue=Math.round(125*f),col=`hsl(${hue},68%,${42+Math.round(6*(1-Math.abs(f-.5)*2))}%)`;bi.style.width=(100*f)+'%';bi.style.background=col;num.style.color=DARKQ()?col:`hsl(${hue},75%,${hue>35&&hue<95?30:36}%)`;num.textContent=Math.ceil(left/1000)+' sn';tb.classList.toggle('blink',left>0&&left<=5000)};paint(lim);
     qTimer=setInterval(()=>{const left=Math.max(0,lim-(Date.now()-t0));paint(left);
-      if(left<=0){clearQT();if(!answered){const ob=card.querySelectorAll('.opts .opt');if(q.type!=='order'&&ob[q.answer])ob[q.answer].classList.add('ok');after(false,'⏱ Süre doldu! '+(q.type==='order'?'Doğru sıra: '+q.answerOrder.join(' → ')+'. ':''))}}},100)}
+      if(left<=0){clearQT();if(!answered){const ob=card.querySelectorAll('.opts .opt');if(q._try&&q.type!=='order'&&ob[q.answer])ob[q.answer].classList.add('ok');after(false,'⏱ Süre doldu! '+(q.type==='order'?'Doğru sıra: '+q.answerOrder.join(' → ')+'. ':''))}}},100)}
 }
 function drawEnd(){
-  quiz.done=true;const v=$('v-test');v.innerHTML='';const p=Math.round(100*quiz.score/quiz.qs.length);
+  quiz.done=true;const v=$('v-test');v.innerHTML='';const N0=quiz.qs.filter(q=>!q._re).length||1,NR=quiz.qs.filter(q=>q._re).length;const p=Math.round(100*quiz.score/N0);
   v.append(h('h1',null,p>=90?(LVL==='zor'?'Hoca seviyesi! 🏆':'Harika! 🎉'):p>=75?'Güzel! 👏':'Biraz daha tekrar 💪'));
   if(quiz.t0)v.append(h('div',{class:'muted small'},`${LVL==='zor'?'Zor mod':'Normal mod'} · süre ${Math.round((Date.now()-quiz.t0)/60000)} dk`));
-  v.append(h('div',{class:'hero'},h('b',null,quiz.score+' / '+quiz.qs.length),h('div',{class:'small'},'%'+p+' doğru')));
-  if(quiz.exam)v.append(examSummary(quiz.qs));
+  v.append(h('div',{class:'hero'},h('b',null,quiz.score+' / '+N0),h('div',{class:'small'},'%'+p+' ilk denemede doğru'+(NR?` · 🔁 ${NR} tekrar sorusu (${quiz.reOk||0} doğru)`:''))));
+  if(quiz.exam)v.append(examSummary(quiz.qs.filter(q=>!q._re)));
   if(quiz.wrongs.length){const c=h('div',{class:'card'},h('h3',{style:'margin-top:0'},'Yanlış yaptıkların'));quiz.wrongs.forEach(q=>c.append(h('div',{class:'small',style:'padding:6px 0;border-bottom:1px solid var(--border)'},h('div',{style:'font-weight:700'},q.prompt),h('div',{class:'muted'},ansTxt(q)))));v.append(c);
-    v.append(h('button',{class:'btn primary big',on:{click:()=>{const qs=quiz.wrongs.map(q=>{q=JSON.parse(JSON.stringify(q));if(!q.options&&q.type!=='order')return q;if(q.type!=='order'){const c=q.options[q.answer];q.options=shuffle(q.options);q.answer=q.options.indexOf(c)}else q.items=shuffle(q.items);return q});quiz={qs,i:0,score:0,wrongs:[],done:false,review:true};drawQ()}}},'Bu yanlışları hemen tekrar et'))}
+    v.append(h('button',{class:'btn primary big',on:{click:()=>{const qs=quiz.wrongs.map(q=>{q=cleanQ(JSON.parse(JSON.stringify(q)));if(!q.options&&q.type!=='order')return q;if(q.type!=='order'){const c=q.options[q.answer];q.options=shuffle(q.options);q.answer=q.options.indexOf(c)}else q.items=shuffle(q.items);return q});quiz={qs,i:0,score:0,wrongs:[],done:false,review:true};drawQ()}}},'Bu yanlışları hemen tekrar et'))}
   v.append(h('button',{class:'btn big',on:{click:drawSetup}},'Yeni test'),h('button',{class:'btn big',on:{click:()=>go('ana')}},'Ana sayfa'));
 }
 
@@ -1435,7 +1477,7 @@ function drawWrite(card,q,after){
   const ck=h('button',{class:'btn primary',style:'margin-top:10px;width:100%'},'Kontrol et ✓');
   ck.onclick=()=>{if(done)return;if(L===null){toast('Önce notayı seç');return}done=true;ck.disabled=true;const c=cur();const ok=c.d===q.ans.d&&c.a===q.ans.a;let det='';
     if(!ok)det=c.d!==q.ans.d?`Rakam hesabı hatalı: ${SUF[IVNUM[q.iv]]} = ${NAMES[letterOf(q.ans.d)]} harfi olmalı (sen ${SUF[Math.abs(c.d-q.base.d)+1]||'?'} yazdın). `:`Harf doğru ama perde yanlış: ${nm(c)} değil, ${nm(q.ans)}. `;
-    draw(ok?'var(--ok,#2e7d32)':'var(--bad,#c62828)');q.revealItems=[wn(q.base),wn(q.ans,{color:'var(--accent)'})];after(ok,det)};
+    draw(ok?'var(--ok,#2e7d32)':'var(--bad,#c62828)');q.revealItems=[wn(q.base),wn(q.ans,{color:'var(--accent)'})];after(ok,det,c.d!==q.ans.d?'Rakam hesabı hatalı: harfleri yeniden say!':'Harf doğru — perdeyi (♯ / ♭ / işaretsiz) kontrol et.')};
   card.append(lr.row,ar.row,ck);
 }
 function drawIvid(card,q,after){
@@ -1445,7 +1487,7 @@ function drawIvid(card,q,after){
   const ck=h('button',{class:'btn primary',style:'margin-top:10px;width:100%'},'Kontrol et ✓');const upd=()=>{};
   ck.onclick=()=>{if(done)return;if(!N||!Y){toast('Rakamı ve türü seç');return}done=true;ck.disabled=true;const ok=(Y+N)===q.iv;let det='';
     if(!ok)det=N!==IVNUM[q.iv]?`Rakam hesabı hatalı! Harfleri say: ${letterCount(q.a,q.b)} → ${SUF[IVNUM[q.iv]]}. `:`Rakam doğru, türü yanlış: ${nm(q.a)}–${nm(q.b)} = ${IV[q.iv][3]} → ${q.iv}. `;
-    q.revealItems=q.harm?[{chord:[q.a,q.b],dur:'w',label:q.iv}]:[wn(q.a),wn(q.b,{label:q.iv})];after(ok,det)};
+    q.revealItems=q.harm?[{chord:[q.a,q.b],dur:'w',label:q.iv}]:[wn(q.a),wn(q.b,{label:q.iv})];after(ok,det,N!==IVNUM[q.iv]?'Rakam hesabı hatalı: harfleri yeniden say!':'Rakam doğru — türü (perde sayısını) kontrol et.')};
   card.append(h('button',{class:'play',style:'margin-top:4px',on:{click:()=>playItems(q.harm?[{chord:[q.a,q.b],dur:'w'}]:[{...q.a,dur:'h'},{...q.b,dur:'h'}],{bpm:70})}},'▶ Dinle'),nr.row,yr.row,ck);
 }
 function drawScale(card,q,after){
@@ -1466,7 +1508,7 @@ function drawScale(card,q,after){
     if(!keyOk)det+=ki>=3&&T.minor?`Yeden ses donanıma yazılmaz! ${T.name} donanımı: ${keyName(T.key)}. `:`Donanım yanlış: ${T.name} → ${keyName(T.key)}. `;
     if(bad.size)det+=`Yanlış ${bad.size} ses: `+[...bad].map(i=>`${i+1}. nota ${nm({d:flat[i].d,a:eff[i]})} → ${nm(flat[i])} olmalı`).join(', ')+'. ';
     if(!ok){det+=q.kind==='mel'?'Melodik minör: çıkarken 6. ve 7. ses tizleşir, inerken doğal minör. ':q.kind==='arm'?'Armonik minör: 7. ses (yeden ses) hem çıkarken hem inerken tizleşir, notanın önüne yazılır. ':q.kind==='arpej'?'Arpejde de donanımı yaz; minörde sansible tizleşir. ':''}
-    draw(true);q.revealMulti=q.tgt.map(m=>m.map(x=>({...x,dur:'w'})));q.revealItems=null;q.revealO={key:T.key,names:true};after(ok,det)};
+    draw(true);q.revealMulti=q.tgt.map(m=>m.map(x=>({...x,dur:'w'})));q.revealItems=null;q.revealO={key:T.key,names:true};after(ok,det,(keyOk?'':'Donanım yanlış! ')+(bad.size?`${bad.size} notada hata var (kırmızılar).`:''))};
   draw();card.append(kr.row,holder,nr,ck);
 }
 const oddN=x=>x&&((x.a===1&&(letterOf(x.d)===2||letterOf(x.d)===6))||(x.a===-1&&(letterOf(x.d)===3||letterOf(x.d)===0)));
@@ -1571,7 +1613,7 @@ function drawBars(card,q,after){
   q.items.slice(0,-1).forEach((x,i)=>{const b=h('button',{class:'chip'},`${i+1}|${i+2}`);b.onclick=()=>{if(done)return;sel.has(i)?sel.delete(i):sel.add(i);b.classList.toggle('on',sel.has(i));draw()};row.append(b)});
   const ck=h('button',{class:'btn primary',style:'margin-top:10px;width:100%'},'Kontrol et ✓');
   ck.onclick=()=>{if(done)return;if(!sel.size){toast('Önce çizgi yerlerini seç');return}done=true;ck.disabled=true;const ok=sel.size===q.ans.length&&q.ans.every(i=>sel.has(i));
-    const det=ok?'':`Doğru yerler: ${q.ans.map(i=>(i+1)+'|'+(i+2)).join(', ')}. `;draw(true);q.revealItems=q.items.map((x,i)=>({...x,bar:q.ans.includes(i)}));q.revealO={time:q.time,names:false};after(ok,det)};
+    const det=ok?'':`Doğru yerler: ${q.ans.map(i=>(i+1)+'|'+(i+2)).join(', ')}. `;draw(true);q.revealItems=q.items.map((x,i)=>({...x,bar:q.ans.includes(i)}));q.revealO={time:q.time,names:false};after(ok,det,'Çizgilerden en az biri yanlış yerde: vuruşları yeniden say.')};
   card.append(h('div',{class:'small muted',style:'margin-top:4px'},'Notaların altındaki numaralara bak: “2|3” = 2. ile 3. nota arasına çizgi.'),row,ck);
 }
 // tonalite bulma (donanımsız parça)
@@ -1601,7 +1643,7 @@ function drawEcs(card,q,after){
     const ok=keyOk&&okN.every(Boolean);let det='';
     if(!keyOk)det+=ki>=3&&T.minor?`Yeden ses donanıma yazılmaz! ${T.name} donanımı: ${keyName(T.key)}. `:`Donanım yanlış: ${T.name} → ${keyName(T.key)}. `;
     okN.forEach((v,k)=>{if(!v)det+=`${['Eksen','Çeken','Sansible'][k]} ${nm(q.tgt[k])} olmalı. `});
-    draw(okN.map(v=>v?null:'var(--bad,#c62828)'));q.revealItems=q.tgt.map((t,k)=>({...t,dur:'w',label:LAB[k]+' '+nm(t)}));q.revealO={key:T.key,names:false};after(ok,det)};
+    draw(okN.map(v=>v?null:'var(--bad,#c62828)'));q.revealItems=q.tgt.map((t,k)=>({...t,dur:'w',label:LAB[k]+' '+nm(t)}));q.revealO={key:T.key,names:false};const nw=okN.filter(v=>!v).length;after(ok,det,(!keyOk?'Donanım yanlış! ':'')+(nw?`${nw} ses yanlış (kırmızılar).`:''))};
   card.append(ck);
 }
 // zor moda sınav uyarılarıyla ilgili ek sorular
@@ -1633,6 +1675,36 @@ function t4Trap(){const P=pick([['C4','F#4'],['D4','G#4'],['A4','D#5'],['G4','C#
  W(HARD,'derece',()=>qEcs(pick(TONS).id),.2);
  W(GEN,'aralik',()=>genNoteOrder(false),.08);W(HARD,'aralik',()=>Math.random()<.5?genNoteOrder(true):t4Trap(),.14);
  W(GEN,'isaret',()=>qSigOrder(Math.random()<.5),.08);}
+// ---- tuzaklı ek sorular (29.12, "sürüncemede kalsın") ----
+function spellTrap(){for(let g=0;g<80;g++){const iv=pick(['m3','M3','M2','m2','T4']);const a=rb(28,33,.4);const b=ivNote(a,iv,false);if(!b||oddN(b))continue;const p=midi(b);
+  const dl=pick([-1,1]);const e={d:b.d+dl,a:0};e.a=p-midi({d:e.d,a:0});if(e.a<-1||e.a>1||oddN(e)||e.d<=a.d)continue;
+  const A=`${nm(a)}–${nm(b)}`,B=`${nm(a)}–${nm(e)}`;const nb=b.d-a.d+1,ne=e.d-a.d+1;
+  const q=mc('aralik',`${A} ile ${B} kulağa aynı gelir. Hangisi ${iv} (${IV[iv][2]})?`,A,[B,'İkisi de','Hiçbiri'],`Rakam HARFLERLE sayılır: ${letterCount(a,b)} → ${SUF[nb]}, ${letterCount(a,e)} → ${SUF[ne]||ne+"'li"}. Ses aynı olsa da ${iv} için ${nm(b)} yazılır.`,{staff:{items:[wn(a),wn(b,{bar:true}),wn(a),wn(e)],o:{}}});q.key='SP|'+a.d+'.'+a.a+iv+dl;return q}return null}
+function keyEffect(){const sh=Math.random()<.5;const L=sh?31:34;const v=rnd(3);let it;
+  if(v===0)it={d:L,a:sh?1:-1};else if(v===1)it={d:L,a:0};else it={d:L+(sh?1:-1),a:0};
+  const pre={...n(sh?'A4':'G4'),dur:'h'};const ans=nm(it);
+  const q=mc('isaret',`Donanımda ${sh?'Fa♯':'Si♭'} var. Renkli nota nasıl okunur?`,ans,[nm({d:it.d,a:1}),nm({d:it.d,a:0}),nm({d:it.d,a:-1}),nm({d:L,a:sh?1:-1})],`Donanımdaki ${sh?'Fa♯':'Si♭'} her ölçüde, her ${sh?'Fa':'Si'} sesine etki eder. Önünde ♮ varsa doğal okunur. Başka seslere etki etmez.`,{staff:{items:[pre,{...it,dur:'h',color:'var(--accent)'}],o:{key:sh?1:-1,time:'2/4'}}});q.key='KE|'+sh+v;return q}
+function dynCmp(){const i=rnd(DYN.length);let j=rnd(DYN.length);if(j===i)j=(i+1)%DYN.length;const strong=Math.random()<.5;const ans=((i>j)===strong)?DYN[i][0]:DYN[j][0];
+  return mc('gurluk',`Hangisi daha ${strong?'GÜÇLÜ':'HAFİF'}: ${DYN[i][0]} mi, ${DYN[j][0]} mi?`,ans,[DYN[i][0],DYN[j][0],'İkisi aynı'],'Sıra (hafiften güçlüye): pp – p – mp – mf – f – ff. m = mezzo (orta).')}
+function valCount(){const V=pick([['h',1],['h',0],['q',1],['w',0],['e',1],['h',1],['q',1]].map(([d,dt])=>VAL.find(v=>v[0]===d&&v[1]===dt)));const U=pick([VAL.find(v=>v[0]==='e'&&!v[1]),VAL.find(v=>v[0]==='s'),VAL.find(v=>v[0]==='q'&&!v[1])]);const c=V[3]/U[3];if(c%1||c<2)return null;
+  const lc=x=>x.toLocaleLowerCase('tr-TR');
+  return mc('deger',`Bir ${lc(V[2])} kaç ${lc(U[2])} eder?`,String(c),[c-1,c+1,c*2,c/2,c+2,c-2].filter(x=>x>0&&x%1===0).map(String),`${V[2]} = ${fmtB(V[3])} vuruş, ${lc(U[2])} = ${fmtB(U[3])} vuruş → ${c} tane.${V[1]?' Noktayı unutma: notanın yarısı kadar ekler!':''}`,{staff:{items:[valIt(V)],o:{noClef:true,end:false,width:90}}})}
+function keyFinal(){const T=pick(TONS);const s=scaleUp(n(T.t),PAT[T.minor?'arm':'maj']);const rel=TONS.find(t=>t.key===T.key&&t!==T);
+  const items=[...shuffle([2,4,1,3]).slice(0,3).map(k=>({...s[k],dur:'q'})),{...s[6],dur:'q'},{...s[7],dur:'h'}];
+  const q=mc('tonalite','Donanıma ve son notaya bak: bu parça hangi tonalitede?',T.name,TONS.map(t=>t.name),`Donanım ${keyName(T.key)} → ${T.name} ya da ${rel.name} olabilir. Son nota eksen ${nm(s[0])}${T.minor?`, sansible ${nm(s[6])} tizleşmiş`:''} → ${T.name}.`,{staff:{items,o:{key:T.key}},play:{items,bpm:96}});q.key='KF|'+items.map(x=>x.d+'.'+x.a).join(',');return q}
+function bilTrap(){const q=pick([['6/8 ölçüsünün toplam süresi kaç dörtlüğe eşittir?','3 dörtlük',['2 dörtlük','3 dörtlük','4 dörtlük','6 dörtlük'],'6/8 = 6 sekizlik = 3 dörtlük; ama 2 zamanlıdır (2 noktalı dörtlük). Uzunluk 3/4 ile aynı, gruplanış farklı!'],
+  ['6/8 ile 3/4 arasındaki fark ne?','Uzunlukları aynı, gruplanışları farklı',['Uzunlukları aynı, gruplanışları farklı','6/8 iki kat uzun','3/4 daha uzun','Hiçbir fark yok'],'İkisi de 6 sekizlik. 6/8: 3+3 (2 zaman, üçerli) · 3/4: 2+2+2 (3 zaman, ikişerli).'],
+  ['6/8’de kaç vuruş (zaman) vardır?','2',['2','3','6','8'],'6/8 üçerli 2 zamanlıdır: iki noktalı dörtlük vuruş. 6 rakamı sekizlik sayısıdır, vuruş sayısı değil!'],
+  ['6/8’de bir noktalı ikilik kaç vuruştur?','2 vuruş (bütün ölçü)',['2 vuruş (bütün ölçü)','3 vuruş','1 vuruş','6 vuruş'],'Noktalı ikilik = 6 sekizlik = 6/8’in tamamı = 2 vuruş (1 ve ve 2 ve ve).']]);return mc('bilesik',q[0],q[1],q[2],q[3])}
+function artTrap(){const q=pick([['Staccato ile tenuto arasındaki fark?','Staccato kısa-kesik, tenuto tam süresince',['Staccato kısa-kesik, tenuto tam süresince','İkisi de kısa çalınır','Tenuto kısa, staccato uzun','İkisi de vurgulu çalınır']],['Notanın üstündeki nokta neyi gösterir?','Staccato: kısa, kesik',['Staccato: kısa, kesik','Noktalı nota: süre uzar','Tenuto: tam süre','Aksan: vurgulu']],['Notanın SAĞINDAKİ nokta ile ÜSTÜNDEKİ nokta aynı şey mi?','Hayır: sağdaki süreyi uzatır, üstteki kısa çaldırır',['Hayır: sağdaki süreyi uzatır, üstteki kısa çaldırır','Evet, ikisi de süreyi uzatır','Evet, ikisi de staccato','Hayır: sağdaki vurgulu yapar']]]);return mc('artik',q[0],q[1],q[2],'Nokta notanın SAĞINDA → değer uzar (noktalı nota). Nota başının ÜSTÜNDE/ALTINDA → staccato.')}
+{const W=(o,k,f,p)=>{const g=o[k];o[k]=function(){return Math.random()<p?(f()||g()):g()}};
+ W(HARD,'aralik',spellTrap,.14);W(GEN,'aralik',spellTrap,.08);
+ W(HARD,'isaret',keyEffect,.3);W(GEN,'isaret',keyEffect,.2);
+ W(HARD,'gurluk',dynCmp,.35);W(GEN,'gurluk',dynCmp,.25);
+ W(HARD,'deger',valCount,.2);W(GEN,'deger',valCount,.15);
+ W(HARD,'tonalite',keyFinal,.25);W(GEN,'tonalite',keyFinal,.12);
+ W(HARD,'bilesik',bilTrap,.45);W(GEN,'bilesik',bilTrap,.2);
+ W(HARD,'artik',artTrap,.3);W(GEN,'artik',artTrap,.15);}
 
 // =============== Başlat ===============
 document.addEventListener('touchstart',function u(){audio();document.removeEventListener('touchstart',u)},{passive:true});
