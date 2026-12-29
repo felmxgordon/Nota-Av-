@@ -39,6 +39,12 @@ p{line-height:1.45}
 .small{font-size:13px}
 .hidden{display:none!important}
 button{font-family:inherit;font-size:15px;color:inherit;cursor:pointer}
+.eqrow{display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;margin:8px 0}
+.eqrow b{font-size:22px}.eqrow .eqq{color:var(--accent)}
+.staffbox.mini{display:inline-block;margin:0;padding:0;overflow:visible;pointer-events:none}
+.opt.optv{display:flex;flex-direction:column;align-items:center;gap:0;padding:2px 6px 8px;min-height:0}
+.opt.optv svg{height:58px;width:auto}
+.eqrow .staffbox.mini svg{height:64px;width:auto}
 .qtime{display:flex;align-items:center;gap:10px;margin:10px 0 0;position:sticky;top:0;z-index:5;background:var(--surface);padding:6px 0}
 .qtime .bar{flex:1;margin:0;height:12px}
 .qtime .bar i{display:block;height:100%;border-radius:inherit}
@@ -774,7 +780,7 @@ gurluk(){
 artik(){
   const ms=shuffle(['stacc','ten','marc','stacc']);const i=rnd(4);const items=['A4','B4','C5','G4'].map((x,j)=>({...n(x),dur:'q',mark:ms[j],color:j===i?'var(--accent)':null}));
   const m=ART.find(a=>a[0]===ms[i]);
-  return mc('artik','Renkli notanın üzerindeki işaret hangisi ve ne anlama gelir?',`${m[1]} – ${m[2].toLowerCase()}`,ART.map(a=>`${a[1]} – ${a[2].toLowerCase()}`),`${m[1]}: ${m[2]}.`,{staff:{items,o:{}}});
+  return mc('artik','Renkli notanın üzerindeki işaret hangisi ve ne anlama gelir?',`${m[1]} – ${m[2].toLocaleLowerCase('tr-TR')}`,ART.map(a=>`${a[1]} – ${a[2].toLocaleLowerCase('tr-TR')}`),`${m[1]}: ${m[2]}.`,{staff:{items,o:{}}});
 },
 besteci(){
   if(Math.random()<.5){const b=pick(COMP.filter(c=>c[3]==='Barok')),k=pick(COMP.filter(c=>c[3]==='Klasik')),r=pick(COMP.filter(c=>c[3]==='Romantik'));
@@ -787,7 +793,7 @@ function qKey(q){if(q.key)return q.key;return q.prompt+'|'+(q.type==='order'?q.a
 function makeQ(topic,avoid){
   let last=null;
   for(let k=0;k<25;k++){try{const useH=LVL==='zor'&&HARD[topic]&&Math.random()<.8;const q=(useH?HARD:GEN)[topic]();
-    if(!q||!(q.type==='order'||q.answer>=0))continue;q.key=qKey(q);last=q;if(!avoid||!avoid.has(q.key))return q}catch(e){console.error(e)}}
+    if(!q||!(q.type==='order'||q.answer>=0||['write','ivid','scale','bars','ecs'].includes(q.type)))continue;q.key=qKey(q);last=q;if(!avoid||!avoid.has(q.key))return q}catch(e){console.error(e)}}
   return last;
 }
 
@@ -810,7 +816,7 @@ let view='ana';
 function go(v){stopAll();if(typeof clearQT==='function')clearQT();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-const APP_VER='17 · 27.12.2026';
+const APP_VER='18 · 29.12.2026';
 async function forceUpdate(){
   toast('Güncelleniyor…');
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
@@ -867,7 +873,7 @@ RENDER.konu=function(){
     <p class="small muted">Dairelere dokun: o tonalitenin gamı çalar.</p>`,
     testBtn('tonalite'));
   {const pr=(a,b,lab)=>[{...n(a),dur:'w'},{...n(b),dur:'w',label:lab,bar:true}];const sc=(id,kind,dir)=>{const tg=scaleTarget(TON(id),kind,dir);const it=[];tg.forEach((m,mi)=>m.forEach((x,j)=>it.push({...x,dur:'q',bar:mi<tg.length-1&&j===m.length-1})));return it};
-  K('📝 Sınav hazırlık (23.12 ödevi)','sınav',
+  K('📝 Sınav hazırlık (ödevler)','sınav',
     `<p>Sınav bu ödev sayfası gibi olacak: <b>1)</b> verilen seslerin üzerine aralık kurma, <b>2)</b> verilen aralıkları tanımlama, <b>3)</b> tonaliteleri (gam / arpej) çıkıcı-inici yazma.</p>
     <p class="uyari">⚠️ <b>Bunlara dikkat, arada karıştırabilirsin:</b></p>
     <p>🔢 <b>Rakam hesabı:</b> önce harfleri say (Re-Mi-Fa = 3'lü), sonra perdeyi kontrol et. ♯ ve ♭ rakamı değiştirmez.</p>
@@ -876,6 +882,9 @@ RENDER.konu=function(){
     <p>🎼 <b>Melodik minör:</b> çıkarken 6. ve 7. ses tizleşir, inerken doğal minör. Re minör: çıkarken Si♮ Do♯, inerken Do Si♭.</p>
     <p>🔑 <b>Donanımı her zaman yaz</b>, arpejde de (Fa majör arpej → Si♭ donanımı).</p>
     <p>↕️ <b>Çıkıcı mı inici mi?</b> Soruyu oku: inici gam üstteki tondan başlar.</p>
+    <p>↕️ <b>Aralıkta yönü unutma:</b> ↑ yukarı, ↓ aşağı yaz; önce rakamı say (rakamsal hareket).</p>
+    <p>🎵 <b>Nota değerlerini toplarken</b> cevap <b>nota değeri</b>dir, rakam değil! Dörtlük + dörtlük = ikilik.</p>
+    <p>🔇 <b>Susları sıralarken</b> rakam değil, sus işaretini yaz: birlik > ikilik > dörtlük > sekizlik > on altılık.</p>
     <p>✍️ Acele etme; notaları porteye düzenli ve net yerleştir.</p>`,
     examCard(),
     ex('Ödev 1. bölüm – doğru cevaplar',[...pr('F#4','G#4','M2'),...pr('G4','Bb4','m3'),...pr('E4','F#4','M2 ⚠️'),...pr('Db4','F4','M3'),...pr('C#4','D4','m2')],{names:false}),
@@ -906,11 +915,12 @@ RENDER.konu=function(){
     ex('M2↑ örnekleri',pairs(ws(['C4','D4','F4','G4','Bb4','C5']))),
     ex('m3 ve M3 (alt alta)',[{chord:[n('C4'),n('Eb4')],dur:'w',label:'m3',bar:true},{chord:[n('D4'),n('F4')],dur:'w',label:'m3',bar:true},{chord:[n('C4'),n('E4')],dur:'w',label:'M3',bar:true},{chord:[n('F4'),n('A4')],dur:'w',label:'M3'}],{names:false}),
     ex('T8 – oktav',pairs(ws(['C4','C5','A4','A3','F#4','F#5']))),
-    h('div',{class:'ex',html:`<p><b>T4 – tam dörtlü (2,5 perde)</b></p><p class="uyari">⚠️ T4↑: verilen nota doğal ise doğal, bemol ise bemol, diyez ise diyez kalır — iki ses dışında: <b>FA → Si♭</b> ve <b>FA♯ → Si</b>. FA ve FA♯ seslerine dikkat!</p><p class="small">T4↓ için aynı kural, istisna: Si → Fa♯, Si♭ → Fa. Alt alta yazılırsa <b>armonik yazı</b>, yan yana yazılırsa <b>melodik yazı</b>.</p><p class="small">🔑 T4'te iki sese de <b>aynı işaret</b> gelir: Fa♯–Do♯, La♭–Mi♭, Sol♯–Re♯ (diyez–diyez, bemol–bemol).</p>`}),
+    h('div',{class:'ex',html:`<p><b>T4 – tam dörtlü (2,5 perde)</b></p><p class="uyari">⚠️ T4↑: verilen nota doğal ise doğal, bemol ise bemol, diyez ise diyez kalır — iki ses dışında: <b>FA → Si♭</b> ve <b>FA♯ → Si</b>. FA ve FA♯ seslerine dikkat!</p><p class="small">T4↓ için aynı kural, istisna: Si → Fa♯, Si♭ → Fa. Alt alta yazılırsa <b>armonik yazı</b>, yan yana yazılırsa <b>melodik yazı</b>.</p><p class="small">🔑 T4'te iki sese de <b>aynı işaret</b> gelir: Fa♯–Do♯, La♭–Mi♭, Sol♯–Re♯ (diyez–diyez, bemol–bemol).</p><p class="small">⚠️ Do–Fa♯ T4 değildir (3 perde olur)! Do♯'tan T4 = Fa♯, Do'dan T4 = Fa. Alttaki sesin işaretini unutma.</p>`}),
     ex('T4↑: istisnalar (Fa→Si♭, Fa♯→Si)',[{chord:[n('F4'),n('Bb4')],dur:'w',label:'Fa–Si♭',bar:true},{chord:[n('F#4'),n('B4')],dur:'w',label:'Fa♯–Si'}],{names:false}),
     ex('T4↑: Re–Sol (armonik ve melodik yazı)',[{chord:[n('D4'),n('G4')],dur:'w',label:'armonik',bar:true},{...n('D4'),dur:'w',label:'melodik'},{...n('G4'),dur:'w',label:''}],{names:false}),
     ex('T4↓ örnekleri',pairs(ws(['F#5','C#5','B4','F#4','Bb4','F4']))),
     ex('T4↑ Do–Fa: armonik ve melodik yazı (21.12)',[{chord:[n('C4'),n('F4')],dur:'w',label:'armonik',bar:true},{...n('C4'),dur:'w',label:'melodik'},{...n('F4'),dur:'w',label:''}],{names:false}),
+    ex('T4↑ her sesten (26.12) · ⚠️ Fa–Si♭ ve Fa♯–Si',[['Bb3','Eb4'],['B3','E4'],['C4','F4'],['C#4','F#4'],['Db4','Gb4'],['D#4','G#4'],['Eb4','Ab4'],['E4','A4'],['F4','Bb4'],['F#4','B4'],['G4','C5'],['G#4','C#5'],['Ab4','Db5'],['A4','D5'],['A#4','D#5'],['Bb4','Eb5']].map(([a,b])=>({chord:[n(a),n(b)],dur:'w',label:a[0]==='F'?'Dikkat!':'',color:a[0]==='F'?'var(--accent)':null})),{names:false},110),
     ex('T4↓ işaretli (21.12): iki sese de aynı işaret',[{chord:[n('C#4'),n('F#4')],dur:'w',label:'Fa♯–Do♯',bar:true},{chord:[n('Eb4'),n('Ab4')],dur:'w',label:'La♭–Mi♭',bar:true},{...n('G#4'),dur:'w',label:'Sol♯'},{...n('D#4'),dur:'w',label:'Re♯'}],{names:false}),
     testBtn('aralik'));
   K('Değiştirici işaretler · Anarmonik sesler','22.09 · 28.09 · 05.10',
@@ -969,6 +979,26 @@ RENDER.konu=function(){
     ex('İki sekizlik (1 vuruş) ↔ triyole (1 vuruş)',[...g('ee',['A4']).map((x,i)=>({...x,label:['1','ve'][i]})),{...n('A4'),dur:'q',rest:true,bar:true},...rhyItems(RH('tri'),['A4']).map((x,i)=>({...x,label:['1','2','3'][i]})),{rest:true,dur:'q'}],{names:false,time:'2/4'},56),
     ex('Gruplu = grupsuz',[...g('ess',null,true),{rest:true,dur:'q',bar:true},{...n('B4'),dur:'e',stem:'up',label:'taa'},{...n('B4'),dur:'s',stem:'up',label:'te'},{...n('B4'),dur:'s',stem:'up',label:'fe'},{rest:true,dur:'q'}],{...RO,time:'2/4'},56),
     testBtn('ritim'))}
+  {const eqShow=(ids,res)=>{const r=h('div',{class:'eqrow'});ids.map(VID).forEach((t,i)=>{if(i)r.append(h('b',null,'+'));r.append(miniVal(t))});const R_=VID(res);r.append(h('b',null,'='),miniVal(R_),h('span',{class:'small muted'},R_[2]));return r};
+  const it=c=>chunkItems(c);const RO={names:false,noClef:true,end:false};
+  K('Nota değeri toplama · Sus sıralama · Ölçü çizgisi','29.12',
+    `<p class="uyari">⚠️ Toplamın cevabı <b>nota değeri</b> olarak yazılır, <b>rakam olarak değil</b>!</p>
+    <p>Hatırla: birlik = 2 ikilik = 4 dörtlük; dörtlük = 2 sekizlik = 4 on altılık. Nokta, notanın yarısı kadar süre ekler (noktalı dörtlük = 1½).</p>`,
+    eqShow(['q','q'],'h'),eqShow(['s','s'],'e'),eqShow(['e','e','e'],'q.'),eqShow(['s','e','s'],'q'),eqShow(['q','e','e','q'],'h.'),eqShow(['s','s','s','s'],'q'),
+    h('div',{class:'ex',html:'<p><b>Susları büyükten küçüğe sırala</b> (rakam yazma, işareti çiz): birlik sus (çizgiye asılı) → ikilik sus (çizginin üstünde) → dörtlük → sekizlik → on altılık.</p>'}),
+    ex('Suslar: büyükten küçüğe',RESTS.map(r=>({rest:true,dur:r[0],label:r[1].replace(' sus','')})),RO),
+    h('div',{class:'ex',html:'<p><b>Ölçü çizgisi ekle:</b> ölçü rakamına bak, vuruşları say; ölçü dolunca çizgiyi çek.</p>'}),
+    ex('2/4 (ödevdeki): çizgiler 3. ve 5. notadan sonra',[...it('q'),...it('ee').map((x,i)=>i===1?{...x,bar:true}:x),...it('q'),{...it('q')[0],bar:true},...it('h')],{time:'2/4',names:false},80),
+    h('div',{class:'ex',html:'<p><b>Notaları tizden pese sırala:</b> tiz = ince (yüksek), pes = kalın (alçak). Portede yukarıdaki nota daha tizdir.</p>'}),
+    ex('Verilen notalar',['C4','E4','D4','G4','F4','B4','C5'].map(x=>({...n(x),dur:'w'})),{}),
+    ex('Tizden pese',['C5','B4','G4','F4','E4','D4','C4'].map(x=>({...n(x),dur:'w'})),{}),
+    testBtn('deger'));
+  K('👏 Alkış – ritim okuma','29.12',
+    `<p>Önce ölçü rakamına bak, sonra vuruşu sayarak alkışla. Sus (✳) yerlerinde alkışlama!</p>
+    <p><b>6/8 = üçerli 2 zamanlı</b>: süre birimi <b>noktalı dörtlük</b>, her zaman 3 sekizliğe bölünür → “1 ve ve 2 ve ve”.</p>`,
+    ex('4/4 alkış',[{...n('B4'),dur:'h',dot:true},...it('ee').map((x,i)=>i===1?{...x,bar:true}:x),...it('ee'),...rhyItems(RH('tri')),...it('q'),{rest:true,dur:'e'},{...n('B4'),dur:'e',bar:true},...rhyItems(RH('dot')),{rest:true,dur:'q'},...it('ee'),{rest:true,dur:'e'},{...n('B4'),dur:'e'}],{time:'4/4',names:false},72),
+    ex('6/8 alkış (üçerli 2 zamanlı)',[...it('qe'),...it('eq').map((x,i)=>i===1?{...x,bar:true}:x),...it('q.'),...it('qe').map((x,i)=>i===1?{...x,bar:true}:x),{...it('h.')[0],bar:true},...it('eq'),...it('eee')],{time:'6/8',names:false},72),
+    testBtn('bilesik'));}
   K('Gürlük terimleri','27.09 · 08.10',
     `<table class="t"><tr><th></th><th>Terim</th><th>Anlamı</th></tr>${DYN.map(d=>`<tr><td><b><i>${d[0]}</i></b></td><td>${d[1]}</td><td>${d[2]}</td></tr>`).join('')}</table>
     <p>Kuvvetliden hafife: <b>ff – f – mf – mp – p – pp</b>.</p>
@@ -1307,7 +1337,10 @@ function drawQ(){
     try{nx.focus({preventScroll:true})}catch(_){nx.focus()}
     nx.scrollIntoView({behavior:'smooth',block:'nearest'});
   };
+  if(q.eq)card.append(eqRow(q.eq));
   if(q.type==='write')drawWrite(card,q,after);
+  else if(q.type==='bars')drawBars(card,q,after);
+  else if(q.type==='ecs')drawEcs(card,q,after);
   else if(q.type==='ivid')drawIvid(card,q,after);
   else if(q.type==='scale')drawScale(card,q,after);
   else if(q.type==='order'){
@@ -1320,12 +1353,12 @@ function drawQ(){
     card.append(pk,opts,undo);
   }else{
     const opts=h('div',{class:'opts'});
-    q.options.forEach((o,i)=>{const b=h('button',{class:'opt'},o);b.onclick=()=>{if(answered)return;const ok=i===q.answer;[...opts.children].forEach((x,k)=>{if(k===q.answer)x.classList.add('ok');else if(x===b)x.classList.add('bad')});after(ok)};opts.append(b)});
-    if(q.options.some(o=>o.length>24))opts.style.gridTemplateColumns='1fr';
+    q.options.forEach((o,i)=>{const b=h('button',{class:'opt'},o);if(q.optVals&&VALN[o]){b.textContent='';b.classList.add('optv');b.append(miniVal(VALN[o]),h('span',null,o))}b.onclick=()=>{if(answered)return;const ok=i===q.answer;[...opts.children].forEach((x,k)=>{if(k===q.answer)x.classList.add('ok');else if(x===b)x.classList.add('bad')});after(ok)};opts.append(b)});
+    if(q.options.some(o=>o.length>24)&&!q.optVals)opts.style.gridTemplateColumns='1fr';
     card.append(opts);
   }
   if(q.autoplay&&q.play)setTimeout(()=>{if(quiz&&quiz.qs[quiz.i]===q)playItems(q.play.items,{bpm:q.play.bpm,countIn:q.play.countIn})},400);
-  if(quiz.timed){const lim=(q.type==='order'?30:20)*1000,t0=Date.now();
+  if(quiz.timed){const lim=(({order:30,write:30,ivid:25,scale:60,ecs:45,bars:30})[q.type]||20)*1000,t0=Date.now();
     // süre: sayı + yeşilden kırmızıya dönen çubuk; son 5 sn yanıp söner
     const bi=h('i',{style:'width:100%;transition:width .1s linear'}),num=h('b',null,Math.round(lim/1000)+' sn');const tb=h('div',{class:'qtime'},h('div',{class:'bar'},bi),num);card.insertBefore(tb,card.children[1]);qTimeEl=tb;
     if(document.documentElement.classList.contains('tv')){const nb=document.querySelector('nav.tabbar');if(nb)tb.style.top=nb.offsetHeight+'px'}
@@ -1345,7 +1378,7 @@ function drawEnd(){
 }
 
 // =============== SINAV HAZIRLIK (23.12 ödevi biçiminde) ===============
-const SEC={1:'1 · Aralık kurma',2:'2 · Aralık tanımlama',3:'3 · Gam ve arpej yazma'};
+const SEC={1:'1 · Aralık kurma',2:'2 · Aralık tanımlama',3:'3 · Gam ve arpej yazma',4:'4 · Nota değerlerini toplama',5:'5 · Sıralama',6:'6 · Ölçü çizgisi · tonalite',7:'7 · Donanım · Eksen · Çeken · Sansible'};
 const SECLONG={1:'Verilen seslerin üzerine istenen aralıkları kurun.',2:'Verilen aralıkları tanımlayın.',3:'Verilen tonaliteleri yazın, çıkıcı / inici olduğuna bakın. Donanımları unutmayın!'};
 const ACC_CYCLE=[null,1,-1,0];
 const letterOf=d=>((d%7)+7)%7;
@@ -1439,33 +1472,138 @@ function drawScale(card,q,after){
 const oddN=x=>x&&((x.a===1&&(letterOf(x.d)===2||letterOf(x.d)===6))||(x.a===-1&&(letterOf(x.d)===3||letterOf(x.d)===0)));
 function genExam(){
   const out=[],used=new Set();const zor=LVL==='zor';
-  const add=q=>{if(q&&(q.type!=='write'||!oddN(q.ans))&&(q.type!=='ivid'||!oddN(q.b))&&!used.has(q.key)){used.add(q.key);out.push(q);return true}return false};
-  const TRAP={M2:['E4','B3','E4','B3','Eb4','Ab4','C#4','F#4'],m2:['C#4','F#4','G#4','D#4','E4','B3','A4'],M3:['Db4','Eb4','Ab4','E4','B3','A4','F#4'],m3:['G4','C#4','F#4','D4','E4','B3','G#4'],T4:['F4','F#4','Bb3','C#4','Eb4']};
+  const add=(q,sec)=>{if(q&&(q.type!=='write'||!oddN(q.ans))&&(q.type!=='ivid'||!oddN(q.b))&&!used.has(q.key)){q.sec=sec;used.add(q.key);out.push(q);return true}return false};
+  const cnt=sec=>out.filter(q=>q.sec===sec).length;
+  const TRAP={M2:['E4','B3','E4','B3','Eb4','Ab4','C#4','F#4','A#4'],m2:['C#4','F#4','G#4','D#4','E4','B3','A4','A#4'],M3:['Db4','Eb4','Ab4','E4','B3','A4','F#4'],m3:['G4','C#4','F#4','D4','E4','B3','G#4','D#4','Bb4','E5'],T4:['F4','F#4','Bb3','C#4','Eb4','G#4']};
   const ivs1=shuffle(['m2','M2','m3','M3',zor?pick(['T4','M2','M3']):pick(['m2','M2','m3','M3'])]);let g=0;
-  while(out.length<5&&g++<300){const iv=ivs1[out.length];const down=zor&&Math.random()<.2;let base=Math.random()<.45?n(pick(TRAP[iv])):rb(27,33,.65);if(down)base={d:base.d+3,a:base.a};
-    const q=qWrite(base,iv,down);if(q&&q.ans.d>=25&&q.ans.d<=37)add(q)}
-  g=0;while(out.length<10&&g++<300){const iv=pick(zor?['m2','M2','m3','M3','m2','M2','m3','M3','T4']:['m2','M2','m3','M3']);const a=rb(27,33,.65);const b=ivNote(a,iv,false);if(!b||b.d>37)continue;const harm=Math.random()<.45;add(qId(a,b,harm,!harm&&zor&&Math.random()<.3))}
+  while(cnt(1)<5&&g++<300){const iv=ivs1[cnt(1)];const down=Math.random()<(zor?.4:.3);let base=Math.random()<.45?n(pick(TRAP[iv])):rb(27,33,.65);if(down)base={d:base.d+3,a:base.a};
+    const q=qWrite(base,iv,down);if(q&&q.ans.d>=25&&q.ans.d<=37)add(q,1)}
+  g=0;while(cnt(2)<4&&g++<300){const iv=pick(zor?['m2','M2','m3','M3','m2','M2','m3','M3','T4']:['m2','M2','m3','M3']);const a=rb(27,33,.65);const b=ivNote(a,iv,false);if(!b||b.d>37)continue;const harm=Math.random()<.45;add(qId(a,b,harm,!harm&&zor&&Math.random()<.3),2)}
   const mins=['Lam','Mim','Rem'],majs=['DoM','SolM','FaM'];
-  const plan=shuffle([[pick(mins),'arm',pick(['up','down','updown'])],[pick(mins),'mel','updown'],[pick(majs),'maj',pick(['up','down','updown'])],[pick(TONS).id,'arpej','updown'],[pick(mins),pick(['nat','arm','mel']),pick(['up','down','updown'])]]);
-  plan.forEach(p=>{if(!add(qScale(...p))){for(let k=0;k<30;k++)if(add(qScale(pick(TONS).id,pick(['arm','mel','maj','arpej']),pick(['up','down','updown']))))break}});
-  return out.map(q=>{if(q.type==='scale'){const T=TON(q.T);if((q.kind==='arm'||q.kind==='nat'||q.kind==='mel')&&!T.minor)return qScale(q.T,'maj',q.dir)}return q});
+  const plan=shuffle([[pick(mins),pick(['arm','mel']),pick(['up','down','updown'])],[pick(majs),'maj',pick(['up','down','updown'])],[pick(TONS).id,'arpej','updown']]);
+  plan.forEach(p=>{let q=qScale(...p);if(q.kind==='mel'&&Math.random()<.75)q=qScale(p[0],'mel','updown');if(!add(q,3)){for(let k=0;k<30;k++)if(add(qScale(pick(TONS).id,pick(['maj','arpej']),pick(['up','down','updown'])),3))break}});
+  g=0;while(cnt(4)<3&&g++<100)add(genValSum(zor||cnt(4)>0),4);
+  add(genNoteOrder(zor),5);add(qRestOrder(shuffle([0,1,2,3,4]),Math.random()<.7),5);add(Math.random()<.5?qSigOrder(Math.random()<.5):genNoteOrder(true),5);
+  add(genBars(zor),6);add(genTonFind(),6);
+  const t7=shuffle(TONS.map(x=>x.id));add(qEcs(t7[0]),7);add(qEcs(t7[1]),7);
+  return out.map(q=>{if(q.type==='scale'){const T=TON(q.T);if((q.kind==='arm'||q.kind==='nat'||q.kind==='mel')&&!T.minor){const r=qScale(q.T,'maj',q.dir);r.sec=3;return r}}return q});
 }
+const S_=(sec,arr)=>arr.filter(Boolean).map(q=>{q.sec=sec;return q});
 function odevSet(){ // 23.12 ödev sayfasındaki sorular
-  return [qWrite(n('F#4'),'M2'),qWrite(n('G4'),'m3'),qWrite(n('E4'),'M2'),qWrite(n('Db4'),'M3'),qWrite(n('C#4'),'m2'),
-    qId(n('D4'),n('F#4'),true),qId(n('Eb4'),n('F4'),false),qId(n('F#4'),n('A4'),true),qId(n('F#4'),n('G#4'),false),qId(n('Bb4'),n('C5'),false),
-    qScale('Lam','arm','down'),qScale('SolM','maj','up'),qScale('Rem','mel','updown'),qScale('Mim','mel','updown'),qScale('FaM','arpej','updown')].filter(Boolean);
+  return [...S_(1,[qWrite(n('F#4'),'M2'),qWrite(n('G4'),'m3'),qWrite(n('E4'),'M2'),qWrite(n('Db4'),'M3'),qWrite(n('C#4'),'m2')]),
+    ...S_(2,[qId(n('D4'),n('F#4'),true),qId(n('Eb4'),n('F4'),false),qId(n('F#4'),n('A4'),true),qId(n('F#4'),n('G#4'),false),qId(n('Bb4'),n('C5'),false)]),
+    ...S_(3,[qScale('Lam','arm','down'),qScale('SolM','maj','up'),qScale('Rem','mel','updown'),qScale('Mim','mel','updown'),qScale('FaM','arpej','updown')])];
 }
-function startExam(kind){go('test');const qs=kind==='odev'?odevSet():genExam();quiz={qs,i:0,score:0,wrongs:[],done:false,review:false,timed:false,exam:kind,t0:Date.now()};drawQ()}
+function odev2912Set(){ // 26–29.12 ödev sayfalarındaki sorular
+  const Q=(x,iv,down)=>qWrite(n(x),iv,down);const it=c=>chunkItems(c);
+  return [...S_(1,[Q('A#4','m2'),Q('G#4','m3'),Q('Bb4','m3',true),Q('E5','m3',true),Q('F#4','M2',true),Q('D#4','m3'),Q('C#4','T4'),Q('D4','m2'),Q('G#4','M2'),Q('F4','T4')]),
+    ...S_(4,[qValSum(['q','q']),qValSum(['s','s']),qValSum(['e','e','e']),qValSum(['s','e','s']),qValSum(['q','e','e','q']),qValSum(['s','s','s','s'])]),
+    ...S_(5,[qRestOrder([3,0,2,1,4],true),qNoteOrder(['C4','E4','D4','G4','F4','B4','C5'].map(n),true),qSigOrder(true),qSigOrder(false)]),
+    ...S_(6,[qBars('2/4',[...it('q'),...it('ee'),...it('q'),...it('q'),...it('h')])]),
+    ...S_(7,['SolM','Mim','FaM','Rem','DoM','Lam'].map(qEcs)),
+    ...S_(3,[qScale('SolM','maj','up'),qScale('Rem','mel','updown'),qScale('FaM','arpej','updown')])];
+}
+function startExam(kind){go('test');const qs=kind==='odev'?odevSet():kind==='odev2912'?odev2912Set():genExam();quiz={qs,i:0,score:0,wrongs:[],done:false,review:false,timed:false,exam:kind,t0:Date.now()};drawQ()}
+const SECTIP={1:'Aralık kurarken önce rakamı say (harfleri tek tek say), yönü (↑↓) unutma, sonra perdeyi ayarla. Mi–Fa ve Si–Do arası yarım perde!',2:'Aralık tanırken önce harfleri say → rakam; sonra perde → tür. Rakam hesabını acele etme.',3:'Gam yazarken: donanımı yaz, yeden ses donanıma yazılmaz, melodik minör inerken doğal olur, çıkıcı mı inici mi oku.',
+  4:'Nota değerlerini toplarken cevabı NOTA olarak yaz, rakam olarak değil. Sekizlik = 2 on altılık, dörtlük = 2 sekizlik, nokta yarısı kadar ekler.',5:'Tiz = ince/yüksek, pes = kalın/alçak. Suslar: birlik > ikilik > dörtlük > sekizlik > on altılık. Diyezler: Fa Do Sol Re La Mi Si; bemoller tersi.',
+  6:'Ölçü çizgisi: vuruşları say, ölçü dolunca çizgiyi çek. Tonaliteyi bulmak için işaretlere (sansible!) ve son notaya bak.',7:'Eksen = 1., Çeken = 5., Sansible = 7. derece. Minörde sansible tizleşir ama donanıma yazılmaz.'};
 function examSummary(qs){
   const c=h('div',{class:'card'},h('h3',{style:'margin-top:0'},'📝 Bölüm bölüm'));const tips=[];
-  [1,2,3].forEach(s=>{const a=qs.filter(q=>q.sec===s);if(!a.length)return;const k=a.filter(q=>q._ok).length;c.append(h('div',{class:'topicrow'},h('div',{class:'nm'},SEC[s]),h('div',{class:'bar'},h('i',{style:`width:${100*k/a.length}%;${k<a.length*.6?'background:var(--bad)':''}`})),h('div',{class:'pc'},k+'/'+a.length)));
-    if(k<a.length)tips.push(s===1?'Aralık kurarken önce rakamı say (harfleri tek tek say), sonra perdeyi ayarla. Mi–Fa ve Si–Do arası yarım perde!':s===2?'Aralık tanırken önce harfleri say → rakam; sonra perde → tür. Rakam hesabını acele etme.':'Gam yazarken: donanımı yaz, yeden ses donanıma yazılmaz, melodik minör inerken doğal olur, çıkıcı mı inici mi oku.')});
+  [1,2,3,4,5,6,7].forEach(s=>{const a=qs.filter(q=>q.sec===s);if(!a.length)return;const k=a.filter(q=>q._ok).length;c.append(h('div',{class:'topicrow'},h('div',{class:'nm'},SEC[s]),h('div',{class:'bar'},h('i',{style:`width:${100*k/a.length}%;${k<a.length*.6?'background:var(--bad)':''}`})),h('div',{class:'pc'},k+'/'+a.length)));
+    if(k<a.length)tips.push(SECTIP[s])});
   if(tips.length)c.append(h('div',{class:'uyari small',style:'margin-top:8px'},...tips.map(t=>h('div',null,'⚠️ '+t))));
   else c.append(h('div',{class:'small',style:'margin-top:8px'},'Hepsi doğru, sınava hazırsın! 🎉'));
   return c;
 }
-function examCard(){return h('div',{class:'card hoca'},h('div',{style:'font-weight:700'},'📝 Sınav hazırlık'),h('div',{class:'small muted',style:'margin:4px 0 8px'},'Ödev sayfası gibi 3 bölüm: aralık kurma · aralık tanımlama · gam ve arpej yazma. Şık yok, sınavdaki gibi yazarak çözülür.'),
-  h('div',{class:'grid2'},h('button',{class:'btn',on:{click:()=>startExam('odev')}},'📄 23.12 ödevini çöz'),h('button',{class:'btn primary',on:{click:()=>startExam('yeni')}},'🆕 Yeni sınav provası')))}
+function examCard(){return h('div',{class:'card hoca'},h('div',{style:'font-weight:700'},'📝 Sınav hazırlık'),h('div',{class:'small muted',style:'margin:4px 0 8px'},'Ödev sayfaları gibi: aralık kurma/tanımlama, gam-arpej yazma, nota değeri toplama, sıralama, ölçü çizgisi, donanım-E-Ç-S. Şık yok, sınavdaki gibi yazarak çözülür.'),
+  h('div',{class:'grid2'},h('button',{class:'btn',on:{click:()=>startExam('odev')}},'📄 23.12 ödevi'),h('button',{class:'btn',on:{click:()=>startExam('odev2912')}},'📄 26–29.12 ödevi')),
+  h('button',{class:'btn primary',style:'width:100%;margin-top:8px',on:{click:()=>startExam('yeni')}},'🆕 Yeni sınav provası (22 soru)'))}
+// =============== 29.12: değer toplama · sıralama · ölçü çizgisi · tonalite bulma · E-Ç-S ===============
+const VAL=[['w',0,'Birlik',4],['h',1,'Noktalı ikilik',3],['h',0,'İkilik',2],['q',1,'Noktalı dörtlük',1.5],['q',0,'Dörtlük',1],['e',1,'Noktalı sekizlik',.75],['e',0,'Sekizlik',.5],['s',0,'On altılık',.25]];
+const VALN={};VAL.forEach(v=>VALN[v[2]]=v);
+const VID=id=>VAL.find(v=>v[0]+(v[1]?'.':'')===id);
+const fmtB=x=>({4:'4',3:'3',2:'2',1.5:'1½',1:'1',.75:'¾',.5:'½',.25:'¼'})[x]||String(x);
+const valIt=(v,o)=>Object.assign({...n('A4'),dur:v[0],dot:!!v[1],stem:'up'},o||{});
+function miniVal(v){const b=staffBox([valIt(v)],{noClef:true,end:false,width:v[1]?64:56,names:false});b.classList.add('mini');return b}
+function eqRow(ids){const r=h('div',{class:'eqrow'});ids.map(VID).forEach((t,i)=>{if(i)r.append(h('b',null,'+'));r.append(miniVal(t))});r.append(h('b',null,'='),h('b',{class:'eqq'},'?'));return r}
+function qValSum(ids){
+  const terms=ids.map(VID);if(terms.some(t=>!t))return null;const sum=terms.reduce((a,v)=>a+v[3],0);const res=VAL.find(v=>Math.abs(v[3]-sum)<1e-9);if(!res)return null;
+  const i=VAL.indexOf(res);const near=VAL.filter((v,k)=>k!==i&&Math.abs(k-i)<=3).map(v=>v[2]);
+  const q=mc('deger','Nota değerlerini topla: sonuç hangi nota? (Rakam değil, nota değeri!)',res[2],near,`${terms.map(v=>v[2].toLocaleLowerCase('tr-TR')+' ('+fmtB(v[3])+')').join(' + ')} = ${fmtB(sum)} vuruş → ${res[2].toLocaleLowerCase('tr-TR')}. Cevap nota değeri olarak yazılır, rakam olarak değil!`,{eq:ids,optVals:true});
+  q.key='V|'+ids.join(',');return q}
+function genValSum(hard){for(let g=0;g<300;g++){const pool=hard?['h','q.','q','e.','e','s','e','s','q']:['q','e','s','e','s','q','h'];const k=2+rnd(hard?3:2);const ids=[];for(let i=0;i<k;i++)ids.push(pick(pool));const q=qValSum(ids);if(q)return q}return qValSum(['q','q'])}
+const RESTS=[['w','Birlik sus',4],['h','İkilik sus',2],['q','Dörtlük sus',1],['e','Sekizlik sus',.5],['s','On altılık sus',.25]];
+function qRestOrder(perm,big){
+  const items=perm.map((k,i)=>({rest:true,dur:RESTS[k][0],label:String(i+1)}));
+  const order=perm.map((k,i)=>[k,i+1]).sort((a,b)=>big?a[0]-b[0]:b[0]-a[0]).map(x=>String(x[1]));
+  return {type:'order',topic:'deger',prompt:`Susları değer olarak ${big?'BÜYÜKTEN küçüğe':'KÜÇÜKTEN büyüğe'} sırala: numaralarına sırayla dokun.`,items:perm.map((k,i)=>String(i+1)),answerOrder:order,
+    staff:{items,o:{noClef:true,end:false,names:false}},explain:'Birlik sus (4) > İkilik sus (2) > Dörtlük sus (1) > Sekizlik sus (½) > On altılık sus (¼). Birlik sus çizgiye asılır, ikilik sus çizginin üstüne oturur. Sıralarken rakam değil, sus işaretini yaz!',key:'R|'+perm.join('')+(big?'b':'k')}}
+function qNoteOrder(notes,high){
+  const items=notes.map((x,i)=>({...x,dur:'w',label:String(i+1)}));
+  const srt=notes.map((x,i)=>[midi(x),i+1,x]).sort((a,b)=>high?b[0]-a[0]:a[0]-b[0]);
+  return {type:'order',topic:'aralik',prompt:`Verilen notaları ${high?'TİZDEN pese':'PESTEN tize'} doğru sırala: numaralarına sırayla dokun.`,items:notes.map((x,i)=>String(i+1)),answerOrder:srt.map(x=>String(x[1])),
+    staff:{items,o:{names:true}},explain:`${high?'Tizden pese':'Pesten tize'}: ${srt.map(x=>nm(x[2])).join(' → ')}. Tiz = ince (yüksek) ses, pes = kalın (alçak) ses.`,key:'N|'+notes.map(x=>x.d+'.'+x.a).join(',')+(high?'h':'p')}}
+function genNoteOrder(hard){const k=hard?7:5+rnd(2);const used=new Set(),out=[];let g=0;
+  while(out.length<k&&g++<200){const x=hard?rb(26,37,.45):{d:28+rnd(9),a:0};if(oddN(x))continue;const m=midi(x);if(used.has(m))continue;used.add(m);out.push(x)}
+  return qNoteOrder(out,Math.random()<.65)}
+function qSigOrder(sharp){const L=sharp?['Fa','Do','Sol','Re','La','Mi','Si']:['Si','Mi','La','Re','Sol','Do','Fa'];
+  return {type:'order',topic:'isaret',prompt:`${sharp?'Diyez':'Bemol'} sıralamasını yaz: sırayla dokun.`,items:shuffle(L.slice()),answerOrder:L,explain:`${sharp?'Diyezler':'Bemoller'}: ${L.join(' – ')}. ${sharp?'Bemol sırası bunun tersidir.':'Diyez sırasının tersidir.'}`,key:'O|'+(sharp?'d':'b')}}
+// ölçü çizgisi
+const CH24=[['q'],['h'],['ee'],['ess'],['sse'],['qr'],['q.e'],['eqe']],CH68=[['eee'],['qe'],['eq'],['q.'],['h.']];
+const CHB={q:1,h:2,ee:1,ess:1,sse:1,qr:1,'q.e':2,eqe:2,eee:1.5,qe:1.5,eq:1.5,'q.':1.5,'h.':3};
+function chunkItems(c){const A=x=>({...n('B4'),stem:'up',...x});
+  return ({q:[A({dur:'q'})],h:[A({dur:'h'})],'h.':[A({dur:'h',dot:true})],qr:[{rest:true,dur:'q'}],ee:[A({dur:'e',beam:'start'}),A({dur:'e',beam:'end'})],
+    ess:[A({dur:'e',beam:'start'}),A({dur:'s',beam:'mid'}),A({dur:'s',beam:'end'})],sse:[A({dur:'s',beam:'start'}),A({dur:'s',beam:'mid'}),A({dur:'e',beam:'end'})],
+    'q.e':[A({dur:'q',dot:true}),A({dur:'e'})],eqe:[A({dur:'e'}),A({dur:'q'}),A({dur:'e'})],eee:[A({dur:'e',beam:'start'}),A({dur:'e',beam:'mid'}),A({dur:'e',beam:'end'})],
+    qe:[A({dur:'q'}),A({dur:'e'})],eq:[A({dur:'e'}),A({dur:'q'})],'q.':[A({dur:'q',dot:true})]})[c]}
+const PER={'2/4':2,'3/4':3,'4/4':4,'6/8':3};
+function barAns(time,items){const per=PER[time];let acc=0;const ans=[];items.forEach((it,i)=>{acc+=beatsOf(it);if(Math.abs(acc-per)<1e-6){if(i<items.length-1)ans.push(i);acc=0}});return ans}
+function qBars(time,items){const ans=barAns(time,items);
+  return {type:'bars',topic:'olcu',time,items,ans,prompt:`${time} ölçüsünde ölçü çizgilerini ekle: çizgi gelecek yerlere dokun.`,ansText:'Çizgiler: '+ans.map(i=>(i+1)+'. notadan sonra').join(', '),
+    explain:time==='6/8'?'6/8: her ölçüde 2 noktalı dörtlük (6 sekizlik) olmalı. "1 ve ve 2 ve ve" say, dolunca çizgiyi çek.':`Her ölçüde ${PER[time]} dörtlük vuruş olmalı. Vuruşları say, ölçü dolunca çizgiyi çek.`,key:'B|'+time+'|'+items.map(x=>x.dur+(x.dot?'.':'')+(x.rest?'r':'')).join('')}}
+function genBars(hard){const time=pick(hard?['2/4','3/4','4/4','6/8','3/4','6/8']:['2/4','3/4','4/4']);const per=PER[time];const CH=time==='6/8'?CH68:CH24;const nm_=2+rnd(hard?3:2);let items=[];
+  for(let m=0;m<nm_;m++){let left=per,g=0;while(left>1e-6&&g++<50){const c=pick(CH)[0];if(CHB[c]<=left+1e-6){items=items.concat(chunkItems(c));left-=CHB[c]}}}
+  return qBars(time,items)}
+function drawBars(card,q,after){
+  const sel=new Set();let done=false;const holder=h('div');card.append(holder);
+  const draw=col=>{const it=q.items.map((x,i)=>({...x,label:String(i+1),bar:sel.has(i),color:col&&((sel.has(i))!==(q.ans.includes(i)))&&sel.has(i)?'var(--bad,#c62828)':null}));holder.innerHTML='';holder.append(fitBox(it,{time:q.time,names:false}))};draw();
+  const row=h('div',{class:'chips',style:'margin-top:6px'});row.append(h('span',{class:'small muted',style:'align-self:center;margin-right:4px'},'Çizgi:'));
+  q.items.slice(0,-1).forEach((x,i)=>{const b=h('button',{class:'chip'},`${i+1}|${i+2}`);b.onclick=()=>{if(done)return;sel.has(i)?sel.delete(i):sel.add(i);b.classList.toggle('on',sel.has(i));draw()};row.append(b)});
+  const ck=h('button',{class:'btn primary',style:'margin-top:10px;width:100%'},'Kontrol et ✓');
+  ck.onclick=()=>{if(done)return;if(!sel.size){toast('Önce çizgi yerlerini seç');return}done=true;ck.disabled=true;const ok=sel.size===q.ans.length&&q.ans.every(i=>sel.has(i));
+    const det=ok?'':`Doğru yerler: ${q.ans.map(i=>(i+1)+'|'+(i+2)).join(', ')}. `;draw(true);q.revealItems=q.items.map((x,i)=>({...x,bar:q.ans.includes(i)}));q.revealO={time:q.time,names:false};after(ok,det)};
+  card.append(h('div',{class:'small muted',style:'margin-top:4px'},'Notaların altındaki numaralara bak: “2|3” = 2. ile 3. nota arasına çizgi.'),row,ck);
+}
+// tonalite bulma (donanımsız parça)
+function genTonFind(Tid){const T=TON(Tid||pick(TONS).id);const s=scaleUp(n(T.t),PAT[T.minor?'arm':'maj']);
+  const must=T.minor?[6]:(T.key?[T.key>0?6:3]:[]);if(T.id==='Rem')must.push(5);if(T.id==='Mim')must.push(1);
+  let idx=[0];const len=6+rnd(3);while(idx.length<len-2){const last=idx[idx.length-1];let nx=last+pick([-2,-1,1,1,2,3,-3]);nx=Math.max(0,Math.min(7,nx));idx.push(nx)}
+  must.forEach(m=>{if(!idx.includes(m))idx.splice(1+rnd(idx.length-1),0,m)});if(!idx.includes(6))idx.push(6);idx.push(7);
+  const items=idx.map((k,i)=>({...s[k],dur:i===idx.length-1?'h':'q'}));
+  const ch=T.minor?`sansible ${nm(s[6])} (tizleşmiş 7. ses)`:T.key?`işaret ${T.key>0?'Fa♯':'Si♭'}`:'hiç işaret yok';
+  const q=mc('tonalite','Donanımı yazılmamış bu parçanın tonalitesi hangisi? (İşaretlere ve son notaya bak.)',T.name,TONS.map(x=>x.name),`${T.name}: ${ch}, son nota eksen ${nm(s[0])}. Donanımı: ${keyName(T.key)}.`,{staff:{items,o:{}},play:{items,bpm:90}});
+  q.key='F|'+items.map(x=>x.d+'.'+x.a).join(',');return q}
+// donanım + eksen / çeken / sansible yazma
+function qEcs(Tid){const T=TON(Tid);const s=scaleUp(n(T.t),PAT[T.minor?'arm':'maj']);const opts=KMAPS.slice();if(DECOY[Tid])opts.push(DECOY[Tid]);
+  return {type:'ecs',topic:'derece',T:Tid,tgt:[s[0],s[4],s[6]],kopts:opts.map(o=>o[0]),kmaps:opts.map(o=>o[1]),prompt:`${T.name}: donanımı, Eksen (E), Çeken (Ç) ve Sansible (S) seslerini yaz.`,
+    ansText:`${keyName(T.key)} · E ${nm(s[0])}, Ç ${nm(s[4])}, S ${nm(s[6])}`,explain:`${T.name}: E = 1. derece ${nm(s[0])}, Ç = 5. derece ${nm(s[4])}, S = 7. derece ${nm(s[6])}.${T.minor?' Minörde sansible tizleşir ama donanıma yazılmaz.':''}`,key:'E|'+Tid}}
+function drawEcs(card,q,after){
+  const T=TON(q.T);let ki=null,done=false;const L=[null,null,null],A=[0,0,0];const LAB=['E','Ç','S'];const holder=h('div');
+  const pos=k=>{const c=28+L[k];return c};
+  const draw=col=>{holder.innerHTML='';const km=ki==null?{}:q.kmaps[ki];const it=[0,1,2].map(k=>L[k]==null?{...wn({d:30+2*k,a:0}),color:'var(--border)',label:LAB[k]+'?'}:{d:pos(k),a:A[k]||(km[L[k]]||0),wacc:A[k]?A[k]:null,dur:'w',label:LAB[k],color:col?col[k]:null});holder.append(fitBox(it,{keyMap:km,names:false}))};
+  const kr=chipRow('Donanım:',q.kopts,(i,b,bs)=>{if(done)return;ki=i;selOne(bs,i);draw()});
+  card.append(kr.row,holder);draw();
+  [0,1,2].forEach(k=>{const lr=chipRow(['Eksen','Çeken','Sansible'][k]+':',NAMES,(i,b,bs)=>{if(done)return;L[k]=i;selOne(bs,i);draw()});const ar=chipRow('',['işaretsiz','♯','♭'],(i,b,bs)=>{if(done)return;A[k]=[0,1,-1][i];selOne(bs,i);draw()});selOne(ar.bs,0);
+    lr.row.append(...ar.bs.map(b=>{b.style.marginLeft='2px';return b}));card.append(lr.row)});
+  const ck=h('button',{class:'btn primary',style:'margin-top:10px;width:100%'},'Kontrol et ✓');
+  ck.onclick=()=>{if(done)return;if(ki==null){toast('Önce donanımı seç');return}if(L.some(x=>x==null)){toast('E, Ç ve S seslerini seç');return}done=true;ck.disabled=true;
+    const km=q.kmaps[ki];const keyOk=sameMap(km,keySig(T.key));const okN=[0,1,2].map(k=>{const t=q.tgt[k];const eff=A[k]?A[k]:(km[L[k]]||0);return L[k]===letterOf(t.d)&&eff===(t.a||0)});
+    const ok=keyOk&&okN.every(Boolean);let det='';
+    if(!keyOk)det+=ki>=3&&T.minor?`Yeden ses donanıma yazılmaz! ${T.name} donanımı: ${keyName(T.key)}. `:`Donanım yanlış: ${T.name} → ${keyName(T.key)}. `;
+    okN.forEach((v,k)=>{if(!v)det+=`${['Eksen','Çeken','Sansible'][k]} ${nm(q.tgt[k])} olmalı. `});
+    draw(okN.map(v=>v?null:'var(--bad,#c62828)'));q.revealItems=q.tgt.map((t,k)=>({...t,dur:'w',label:LAB[k]+' '+nm(t)}));q.revealO={key:T.key,names:false};after(ok,det)};
+  card.append(ck);
+}
 // zor moda sınav uyarılarıyla ilgili ek sorular
 function sinavMC(){
   const r=rnd(6);
@@ -1484,6 +1622,17 @@ function sinavMC(){
  HARD.aralik=function(){const x=Math.random();if(x<.15){const iv=pick(['m2','M2','m3','M3','T4']);const a=rb(27,33,.7);const b=ivNote(a,iv,false);if(!b)return _ha();const harm=Math.random()<.5;
    return mc('aralik','Rakam hesabı: bu aralık kaçlı?',SUF[IVNUM[iv]],Object.values(SUF).slice(0,6),`Harfleri say: ${letterCount(a,b)} → ${SUF[IVNUM[iv]]}. İşaretler (♯ ♭) rakamı değiştirmez!`,{staff:{items:harm?[{chord:[a,b],dur:'w'}]:[wn(a),wn(b)],o:{}}})}
   if(x<.22)return sinavMC();return _ha()}}
+function t4Trap(){const P=pick([['C4','F#4'],['D4','G#4'],['A4','D#5'],['G4','C#5'],['C#4','F#4'],['Bb3','Eb4'],['F4','Bb4'],['F4','B4'],['F#4','B4'],['E4','A4'],['Ab4','Db5'],['D4','G4']]);const a=n(P[0]),b=n(P[1]);const se=midi(b)-midi(a);
+  const c=se===5?'Evet, T4 (2,5 perde)':se===6?'Hayır, 3 perde – T4 değil':'Hayır, 2 perde – T4 değil';
+  const q=mc('aralik',`${nm(a)}–${nm(b)} arası tam dörtlü (T4) mü?`,c,['Evet, T4 (2,5 perde)','Hayır, 3 perde – T4 değil','Hayır, 2 perde – T4 değil'],`${nm(a)}–${nm(b)}: ${String(se/2).replace('.',',')} perde. T4 = 2,5 perde; iki sese de aynı işaret gelir (istisna Fa–Si♭, Fa♯–Si).`,{staff:{items:[{chord:[a,b],dur:'w'}],o:{}}});q.key='T|'+P.join();return q}
+{const W=(o,k,f,p)=>{const g=o[k];o[k]=function(){return Math.random()<p?f():g()}};
+ W(GEN,'deger',()=>Math.random()<.65?genValSum(false):qRestOrder(shuffle([0,1,2,3,4]),Math.random()<.6),.3);
+ W(HARD,'deger',()=>Math.random()<.7?genValSum(true):qRestOrder(shuffle([0,1,2,3,4]),Math.random()<.5),.35);
+ W(GEN,'olcu',()=>genBars(false),.2);W(HARD,'olcu',()=>genBars(true),.3);
+ W(GEN,'tonalite',()=>genTonFind(),.15);W(HARD,'tonalite',()=>genTonFind(),.25);
+ W(HARD,'derece',()=>qEcs(pick(TONS).id),.2);
+ W(GEN,'aralik',()=>genNoteOrder(false),.08);W(HARD,'aralik',()=>Math.random()<.5?genNoteOrder(true):t4Trap(),.14);
+ W(GEN,'isaret',()=>qSigOrder(Math.random()<.5),.08);}
 
 // =============== Başlat ===============
 document.addEventListener('touchstart',function u(){audio();document.removeEventListener('touchstart',u)},{passive:true});
@@ -1553,7 +1702,7 @@ if(IS_TV||IN_APP){
 }
 window.sdBack=()=>{if(view!=='ana'){go('ana');return true}return false};
 go('ana');
-window.__EX={startExam,get quiz(){return quiz},letterOf,IVNUM,TON,sameMap,keySig,genExam,odevSet,sinavMC};
+window.__EX={startQuiz:(t,c)=>{go('test');startQuiz(t,c)},startWrong:()=>{go('test');startWrong()},odev2912Set,genValSum,genBars,genTonFind,qEcs,genNoteOrder,qRestOrder,t4Trap,startExam,get quiz(){return quiz},letterOf,IVNUM,TON,sameMap,keySig,genExam,odevSet,sinavMC};
 window.__SD={HARD,qKey,setLVL:v=>{LVL=v},GEN,TOPICS,makeQ,staff,gamNotes,arpejNotes,TONS,genMelody,nm};
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 })();
