@@ -852,7 +852,7 @@ let view='ana';
 function go(v){stopAll();if(typeof clearQT==='function')clearQT();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-const APP_VER='22 · 29.12.2026';
+const APP_VER='23 · 29.12.2026';
 async function forceUpdate(){
   toast('Güncelleniyor…');
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
@@ -1741,13 +1741,17 @@ if(IS_TV||IN_APP){
   const inView=(e,full)=>{const r=e.getBoundingClientRect(),t=vTop(),bt=vBot();return full?(r.top>=t-1&&r.bottom<=bt+1):(r.bottom>t+8&&r.top<bt-8)};
   const pickDir=(cur,pool,k)=>{const a=cur.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
     pool.forEach(e=>{if(e===cur)return;const b=e.getBoundingClientRect(),bx=b.left+b.width/2,by=b.top+b.height/2,dx=bx-ax,dy=by-ay;let main,side;
-      if(k==='ArrowDown'){if(b.top<a.bottom-4)return;main=dy;side=Math.abs(dx)}else if(k==='ArrowUp'){if(b.bottom>a.top+4)return;main=-dy;side=Math.abs(dx)}
+      if(k==='ArrowDown'||k==='ArrowUp'){
+        // dikey: kenar arası mesafe; yatayda örtüşen öğe (sağa yaslı "Dinle" gibi) cezasız
+        if(k==='ArrowDown'){if(b.top<a.bottom-4)return;main=Math.max(0,b.top-a.bottom)}else{if(b.bottom>a.top+4)return;main=Math.max(0,a.top-b.bottom)}
+        const ov=Math.min(a.right,b.right)-Math.max(a.left,b.left);
+        const sc=main+(ov>0?0:-ov)*2.2+Math.abs(dx)*.05+b.left*.0001;if(sc<bs){bs=sc;best=e}return}
       else if(k==='ArrowRight'){if(b.left<a.right-4||Math.abs(dy)>Math.max(a.height,b.height))return;main=dx;side=Math.abs(dy)}else{if(b.right>a.left+4||Math.abs(dy)>Math.max(a.height,b.height))return;main=-dx;side=Math.abs(dy)}
       const sc=main+side*2.2;if(sc<bs){bs=sc;best=e}});return best};
   const focusNoScroll=e=>{try{e.focus({preventScroll:true})}catch(_){e.focus()}};
   const pageY=()=>window.pageYOffset||document.documentElement.scrollTop||document.body.scrollTop||0;
   const sc=dy=>{const y=Math.max(0,pageY()+dy);window.scrollTo(0,y);if(Math.abs(pageY()-y)>2){document.documentElement.scrollTop=y;document.body.scrollTop=y}};
-  const ensureVisible=e=>{const r=e.getBoundingClientRect(),t=vTop(),bt=vBot();if(r.height>bt-t-20||r.top<t+8)sc(r.top-t-24);else if(r.bottom>bt-8)sc(r.bottom-bt+24)};
+  const ensureVisible=e=>{const ex=e.closest&&e.closest('.cap')&&e.closest('.ex');const t=vTop(),bt=vBot();if(ex&&ex.getBoundingClientRect().height<bt-t-30)e=ex;const r=e.getBoundingClientRect();if(r.height>bt-t-20||r.top<t+8)sc(r.top-t-24);else if(r.bottom>bt-8)sc(r.bottom-bt+24)};
   const activeTab=bar=>bar.find(e=>e.classList.contains('on'))||bar[0];
   let lastContent=null;document.addEventListener('focusin',e=>{if(!inBar(e.target))lastContent=e.target});
   document.addEventListener('keydown',ev=>{
