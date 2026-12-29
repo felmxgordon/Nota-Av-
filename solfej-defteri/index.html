@@ -852,7 +852,7 @@ let view='ana';
 function go(v){stopAll();if(typeof clearQT==='function')clearQT();view=v;document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));['ana','konu','gam','kulak','test'].forEach(x=>$('v-'+x).classList.toggle('hidden',x!==v));RENDER[v]();window.scrollTo(0,0)}
 document.querySelectorAll('#tabbar button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 
-const APP_VER='20 · 29.12.2026';
+const APP_VER='21 · 29.12.2026';
 async function forceUpdate(){
   toast('Güncelleniyor…');
   try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister()}
