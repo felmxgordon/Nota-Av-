@@ -1,0 +1,123 @@
+// Pedalın üzerindeki her şey. src: r = resmî kılavuz/Aguilar, k = kullanıcı raporu, o = öneri
+const CONTROLS = [
+{id:'gain', n:'Gain', face:'front', where:'Ön panel, sol üst büyük düğme', spec:'Giriş hassasiyeti',
+ what:`Basından gelen sinyalin preamp'e ne kadar güçlü gireceğini belirler. Ses seviyesi düğmesi gibi görünür ama asıl işi preamp'i ne kadar zorladığını ayarlamaktır. Yükseldikçe ses dolar, atak yumuşar, sonunda kırılmaya başlar.`,
+ clock:[['7:00','En düşük hassasiyet. Ses cılız kalır, gürültü payı kötüleşir.'],['9:00 – 10:00','Aktif ve yüksek çıkışlı baslar. Temiz, hızlı atak.'],['11:00 – 12:00','Pasif baslar için normal bölge. Dolgun ama temiz.'],['1:00 – 2:00','Sıcak, sıkışmış hissi veren bölge. Drive açıksa kırılma belirginleşir.'],['3:00 – 5:00','Sert vuruşta bozulur. Drive açıkken yoğun saturation.']],
+ inter:[`<b>Drive düğmesi:</b> ikisi birlikte çalışır. Drive açıkken bozulmanın miktarını Gain × Drive belirler. Gain düşük, Drive yüksek: sıkı ve kontrollü. Gain yüksek, Drive düşük: sıcak ve dinamik.`,`<b>Volume:</b> Gain'i artırınca çıkış da yükselir. Gain'e her dokunuşta Volume'u geri dengele, yoksa sadece daha yüksek olanı daha iyi sanırsın.`,`<b>Basın volümü:</b> pasif basta volümü kısmak Gain'i kısmak gibidir. Drive'ı elinle temizleyebilirsin.`],
+ tips:[`Doğru yeri bulmak için Drive kapalı, EQ düz; en sert vurduğun notayı (slap yapıyorsan pop'u) çalarak Gain'i aç. Ses dağılmaya başladığı yerin biraz gerisi doğru yerdir.`,`Bas değiştirdiğinde ilk dokunacağın düğme budur.`],
+ bad:`Ses az geliyor diye Gain'i açmak. Seviye için Volume var; Gain karakteri değiştirir.`, src:'r'},
+
+{id:'drive', n:'Drive', face:'front', where:'Ön panel, Gain ile Treble arasındaki küçük düğme', spec:'Ek gain katı + EQ eğrisi',
+ what:`Sağdaki DRIVE ayak anahtarı açıkken devreye giren ikinci gain katının miktarı. Sadece bozulma eklemez, tınıyı da değiştirir: açtıkça <b>bas sıkılaşır, tiz yumuşar, orta odaklanır</b>. Lambalı amfi hissi buradan gelir. V1'deki AGS'nin ayarlanabilir hâli gibi düşün.`,
+ clock:[['7:00 – 8:30','Neredeyse bozulma yok; tiz yuvarlanır, ses vintage kabin gibi ısınır. Sürekli açık bırakılabilir.'],['9:00 – 11:00','Sert vurunca hafif tüylenir. Soul, blues, pop-rock.'],['12:00 – 2:00','Belirgin overdrive. Gain de 2:00 civarındaysa eski modelin AGS tonuna denk geliyor.'],['3:00 – 5:00','Yoğun, yünlü saturation. Stoner, punk, garage.']],
+ inter:[`<b>DRIVE anahtarı kapalıysa bu düğme hiçbir şey yapmaz.</b>`,`<b>Treble:</b> Drive açıkken en üst tizler zaten yuvarlandığı için Treble bir "presence" gibi davranır; dişli üst-ortaları geri getirir.`,`<b>Bass:</b> Drive altı sıkılaştırdığı için Bass'ı 12:30 – 1:30'a almak dolgunluğu geri verir.`,`<b>Mid Level:</b> EQ düzken Drive orta ağırlıklıdır, burundan gelebilir. Mid Level'ı 10:30 – 11:00'e çekmek açar.`],
+ tips:[`Seviye sıçraması olur. Drive'ı ayak anahtarıyla aç-kapa kullanacaksan önce Drive'lı tonu ayarla, temizi ona göre dengele.`,`"Kirli" ses istemiyorsan bile Gain'i 9:00, Drive'ı 8:00 yapıp açık dinle; birçok kullanıcı pedalı hep böyle kullanıyor.`],
+ bad:`Evde tek başına çalarken tatlı gelen miktarı sahneye taşımak. Grupta bozulma altı yutar; provada bir çizgi geri al.`, src:'r'},
+
+{id:'treble', n:'Treble', face:'front', where:'Ön panel, üst sıra soldan ikinci', spec:'±18 dB @ 4 kHz',
+ what:`Üst frekansları açar ya da keser. 4 kHz; tel sesi, perde tıkırtısı, slap'in "çat"ı ve penanın dişidir. Saat 12'de nötrdür.`,
+ clock:[['7:00 – 9:00','Kapalı, yuvarlak. Dub, Motown, kontrbas hissi.'],['10:00 – 11:30','Tel sesi geri çekilir. Kulak içi kullananlar için rahat bölge.'],['12:00','Düz.'],['1:00 – 2:30','Atak öne çıkar. Slap, pena, metal parmak.'],['3:00 – 5:00','Çok parlak. Hışırtı ve perde sesi büyür.']],
+ inter:[`<b>Basın ton potu:</b> pasif basta ton kapalıysa Treble açmak kaybolan tizi geri getirmez, sadece hışırtıyı artırır.`,`<b>Tel yaşı:</b> yeni telde 11:30, eski telde 1:00 aynı parlaklığı verir.`],
+ tips:[`Slap kulak içinde çiğ geliyorsa Treble'ı değil önce Mid Freq'i 4:00 – 5:00'e alıp Mid Level'ı biraz kısmayı dene; parlaklık kalır, sertlik gider.`,`Tiz hışırtısı duyuyorsan Treble'ı kısıp atağı Mid Freq 5:00'te Mid Level ile ver.`],
+ bad:`Parlaklık eksikliğini hep Treble ile çözmek. Çoğu zaman eksik olan 800 Hz – 1 kHz'tir.`, src:'r'},
+
+{id:'bass', n:'Bass', face:'front', where:'Ön panel, üst sıra soldan üçüncü', spec:'±18 dB @ 40 Hz',
+ what:`En alt frekansları açar ya da keser. 40 Hz, 4 telli basın açık E telinin (41 Hz) tam üstüdür; 5 ve 6 tellide B teli 31 Hz'tir. Yani bu düğme "gövde"den çok "yer titremesi"dir. Etkisi 100 – 150 Hz'e kadar uzanır.`,
+ clock:[['7:00 – 9:00','Alt boşalır. Solo, tapping, uğuldayan salon.'],['10:00 – 11:30','Sıkı. Hızlı pasajlar, metal, küçük kabin.'],['12:00','Düz.'],['12:30 – 2:00','Dolgun. Çoğu sahne tonu burada biter.'],['3:00 – 5:00','Çok büyük alt. Amfi ve hoparlör payını yer; ancak dub gibi az notalı müzikte.']],
+ inter:[`<b>Drive:</b> açınca alt sıkılaşır, bir miktar Bass eklemek normaldir.`,`<b>Mid Level:</b> altı büyütmenin daha güvenli yolu Mid Freq'i 7:30 – 8:30'a (230 – 330 Hz) alıp hafif açmaktır; küçük hoparlörde de duyulur.`],
+ tips:[`Bass'ı evde kısık sesle ayarlama. Kısık seste kulak altı az duyar, sahnede fazla gelir.`,`Salon uğulduyorsa ilk hareket Bass'ı 11:00'e almak, ikincisi Mid Freq 9:00'da hafif kesmektir.`],
+ bad:`Ön sırada duyulmuyorum diye Bass açmak. Duyulmayı sağlayan orta frekanstır, alt değil.`, src:'r'},
+
+{id:'volume', n:'Volume', face:'front', where:'Ön panel, sağ üst büyük düğme', spec:'Çıkış seviyesi (Master)',
+ what:`Pedalın toplam çıkış seviyesi. Karakteri değiştirmez. ¼" OUT çıkışını, <b>kulaklık seviyesini</b> ve DI <b>Post</b> konumundaysa XLR'dan masaya giden seviyeyi birlikte değiştirir.`,
+ clock:[['7:00','Kapalı. Pedalı takıp çıkarırken burada olsun.'],['10:00 – 11:30','Drive açıkken bypass ile eşit seviye genelde bu civarda çıkar.'],['12:00 – 1:00','Drive kapalıyken eşit seviye bölgesi.'],['2:00 ve üstü','Power amp sürmek ya da solo boost için. Sonraki cihazın girişini kırpabilir.']],
+ inter:[`<b>DI Post:</b> Volume'a dokunman salondaki sesini de değiştirir. Soundcheck'ten sonra bu düğmeyi unut.`,`<b>DI Pre:</b> XLR Volume'dan etkilenmez.`,`<b>Kulaklık:</b> ayrı bir kulaklık volümü yok, seviye buradan gelir. MIX yalnızca denge kurar.`],
+ tips:[`Eşit seviye (unity) testi: ENGAGE'e basıp bırakırken ses yükselip alçalmıyorsa doğru yerdesin.`],
+ bad:`Kulaklık takılıyken Volume'u açık unutup sahne kablosunu bağlamak.`, src:'r'},
+
+{id:'midfreq', n:'Mid Freq', face:'front', where:'Ön panel, alt sıra soldaki', spec:'180 Hz – 1 kHz, sürekli',
+ what:`Mid Level'ın <b>nereye</b> etki edeceğini seçer. Tek başına ses çıkarmaz; adresi yazar, Mid Level kapıyı çalar. Pedalı diğer DI'lardan ayıran düğme budur.`,
+ clock:[['7:00 · 180 Hz','Gövde, göğüs. Kesersen salon uğultusu azalır.'],['9:00 · 385 Hz','Kutu sesi, çamur. Kesmek için en sık durulan yer; açarsan P-bass sıcaklığı.'],['12:00 · 590 Hz','Growl. Vintage rock ortası.'],['3:00 · 795 Hz','Hırlama, "ben buradayım". Slap ve SVT tarzı scoop burada kesilir.'],['5:00 · 1\u00a0kHz','Parmak ve pena netliği, metal clank.']],
+ inter:[`<b>Mid Level 12:00'deyse Mid Freq hiçbir şey değiştirmez.</b> Bozuk sanma.`,`<b>Manyetik seçimi:</b> J-bass köprü manyetiği 500 – 800 Hz'i zaten verir; aynı yeri açmak yerine 9:00'da hafif destek daha dengeli olur.`],
+ tips:[`Süpürme yöntemi: Mid Level'ı 3:00 yap, Mid Freq'i 7:00'den 5:00'e yavaşça çevir. En <b>güzel</b> geldiği yerde bırakıp Level'ı 1:00'e indir; ya da en <b>çirkin</b> geldiği yerde bırakıp Level'ı 10:30'a kıs.`,`Grupta gitar 800 Hz – 1 kHz'i dolduruyorsa sen 400 – 600 Hz'te yer aç.`],
+ bad:`Frekansı evde seçip bir daha dokunmamak. Bu düğme salona göre değişir.`, src:'r'},
+
+{id:'midlevel', n:'Mid Level', face:'front', where:'Ön panel, alt sıra sağdaki', spec:'±17 dB',
+ what:`Mid Freq ile seçtiğin bölgeyi açar (sağa) ya da keser (sola). Çan şeklinde çalışır: seçtiğin frekansta en güçlü, iki yana doğru azalır. Saat 12'de düzdür.`,
+ clock:[['7:00 – 8:30','Derin scoop. Tek başına etkileyici, grupta kaybolur.'],['9:30 – 11:00','Ölçülü scoop. Slap ve modern pop.'],['12:00','Düz. Mid Freq etkisizdir.'],['12:30 – 2:00','Grupta öne çıkmanın en temiz yolu.'],['2:30 – 5:00','Agresif orta. Tek başına çirkin, kalabalık mikste şaşırtıcı derecede iyi olabilir.']],
+ inter:[`<b>Drive:</b> açıkken orta zaten odaklanır; aynı ayarda daha burunlu duyulur.`,`<b>Bass + Treble:</b> ikisini birden açmak, ortayı kesmekle aynı sonucu verir. Üçünü birden yapma.`],
+ tips:[`Soloda duyulmak için Volume yerine Mid Level'ı bir saat açmak çoğu zaman yeter.`],
+ bad:`Evde güzel geliyor diye 8:00'de bırakmak. Sahnede "bas yok" şikâyetinin birinci sebebi budur.`, src:'r'},
+
+{id:'mix', n:'Headphone Mix', face:'front', where:'Ön panel, Bass ile Volume arasındaki küçük düğme', spec:'Kulaklıkta bas ↔ Aux dengesi',
+ what:`Yalnızca kulaklık içindir: AUX IN'e bağladığın telefon ya da bilgisayarın müziği ile basının dengesini kurar. Toplam kulaklık seviyesi Volume'dadır.`,
+ clock:[['Ortada','Bas ve parça birlikte. Başlangıç noktası.'],['Bir uca','Kaynaklardan biri öne çıkar. Kılavuz hangi yönün hangisi olduğunu yazmıyor; bir kez çevirip dinle, aklında tut.']],
+ inter:[`<b>AUX boşsa</b> bu düğme yine bas seviyesini etkileyebilir. Kulaklıkta ses az geliyorsa önce buraya bak.`],
+ tips:[`Önce telefonun sesini %70 – 80'e al, sonra Mix ile dengele. Telefonu çok kısıp Mix'i sona dayamak hışırtı getirir.`],
+ bad:`Bunu kulaklık volümü sanmak.`, src:'r'},
+
+{id:'engsw', n:'ENGAGE anahtarı', face:'front', where:'Ön panel, sol ayak anahtarı', spec:'Açık / bypass',
+ what:`Preamp'i devreye alır ya da ¼" çıkışta basın düz sesine döner. Mavi LED yanıyorsa açık.`,
+ clock:[],
+ inter:[`<b>XLR ve kulaklık:</b> bir kullanıcının Aguilar'a doğrulattığını yazdığına göre ENGAGE yalnızca ¼" OUT'u bypass eder; kulaklık ve XLR preamp'te kalır. Kendi pedalında 10 saniyede dene: XLR Post'tayken Bass'ı sonuna aç, ENGAGE'e bas; masadaki ses değişmiyorsa sende de öyle.`],
+ tips:[`Sahnede pedalı hep açık bırak, seviyesi sabit olsun; şarkı aralarında açıp kapama.`,`Drive'lı ve temiz sesi eşit seviyede değiştirmenin kolay yolu: Drive hep açık kalır, pedalın kendisini ENGAGE ile açıp kaparsın (¼" çıkış kullanıyorsan).`],
+ bad:`XLR ile masaya bağlıyken ENGAGE'i "mute" sanmak. Ses gitmeye devam eder; mute için tuner kullan.`, src:'k'},
+
+{id:'drvsw', n:'DRIVE anahtarı', face:'front', where:'Ön panel, sağ ayak anahtarı', spec:'Drive katı açık / kapalı',
+ what:`Küçük Drive düğmesinin ayarladığı ek katı açar. LED'i ortada sağda, sarı-turuncu yanar. Pedal ENGAGE'de değilken basman ¼" çıkışta bir şey değiştirmez.`,
+ clock:[],
+ inter:[`<b>Seviye:</b> açınca ses belirgin yükselir. V2'de de V1'deki kadar sıçrama ölçen kullanıcılar var; ayrı bir Drive seviye düğmesi yok.`],
+ tips:[`Sıçramayı azaltmanın üç yolu: Drive düğmesini kısıp Gain'i biraz açmak; Drive'ı hep açık bırakmak; pedaldan sonra HX Stomp'ta Drive ile birlikte bastığın −3/−6 dB'lik bir gain bloğu kurmak.`],
+ bad:`Drive'ı solo boost diye kullanmak. Tiz yuvarlandığı için yükselirsin ama öne çıkmazsın.`, src:'k'},
+
+{id:'engled', n:'ENGAGE LED\'i', face:'front', where:'Ön panel, solda Gain ile Treble\'ın altında', spec:'Mavi: açık',
+ what:`Mavi yanıyorsa preamp devrede. Hiç yanmıyorsa ya bypass'tasın ya da 18 V gelmiyor.`,
+ clock:[], inter:[], tips:[`LED'ler ayak anahtarlarının üstünde değil, düğmelerin arasında. Karanlık sahnede düğmeye benzetip basmaya çalışan çok.`,`Şarkı ortasında LED sönüyor ya da titriyorsa adaptör fişi gevşektir; bu pedal pille devam etmez, ses kesilir.`], bad:'', src:'r'},
+
+{id:'drvled', n:'DRIVE LED\'i', face:'front', where:'Ön panel, sağda Bass ile Volume\'un altında', spec:'Sarı-turuncu: Drive açık',
+ what:`Yandığında Drive katı devrededir. Kılavuzda rengi yazmıyor; ürün fotoğraflarında sarı-turuncu.`,
+ clock:[], inter:[], tips:[`İki LED de yanıyorsa duyduğun ses: Gain + Drive + EQ + Volume. Yalnız mavi: Gain + EQ + Volume.`], bad:'', src:'r'},
+
+{id:'in', n:'IN', face:'rear', where:'Arka yüz; önden bakınca sağda', spec:'¼" · 1 MΩ',
+ what:`Bas buraya girer. 1 MΩ giriş empedansı pasif manyetiklerin tizini boğmaz; aktif, pasif, piezo hepsi doğrudan bağlanabilir.`,
+ clock:[], inter:[`<b>Çok yüksek çıkışlı 18 V aktif preamp'ler</b> girişi zorlayabiliyor. Dip gürültüsü ya da hırıltı duyarsan basın volümünü %80'e, Gain'i 9:00'a al.`],
+ tips:[`TS (mono) enstrüman kablosu kullan. Aktif basta kablo takılı kaldığı sürece basın pili harcanır; işin bitince jakı çek.`], bad:'Hoparlör kablosu kullanmak: ekransızdır, uğultu toplar.', src:'r'},
+
+{id:'aux', n:'AUX IN', face:'rear', where:'Arka yüz, IN\'in yanındaki küçük jak', spec:'⅛" (3,5 mm)',
+ what:`Telefon, tablet ya da bilgisayardan parça çalmak için. Müzik kulaklığa gider, MIX ile basla dengelenir.`,
+ clock:[], inter:[`<b>iPhone 17 ve USB-C iPad:</b> 3,5 mm çıkışları yok. USB-C → 3,5 mm dönüştürücü ve stereo erkek-erkek kablo gerekir. Bluetooth yoktur.`],
+ tips:[`Kullanıcılar kulaklık yolunun mono toplandığını yazıyor. Stereo parça tek kanal gibi duyulur; bozuk değil.`], bad:'', src:'r'},
+
+{id:'dc', n:'18V DC IN', face:'rear', where:'Arka yüz, tam ortada', spec:'18 V DC · merkez (−) · 2,1 mm · 36 mA',
+ what:`Tek besleme yolu. V2'de pil yuvası yoktur ve XLR'dan phantom ile çalıştığına dair resmî bilgi yok; sahipleri çalışmadığını yazıyor. Adaptör kutudan çıkmaz.`,
+ clock:[], inter:[`<b>Akım:</b> pedal 36 mA çeker. 18 V'ta 100 mA veren izole bir çıkış fazlasıyla yeter.`,`<b>Aralık:</b> Aguilar'ın destek sayfası 18 – 20 V kabul ediyor.`],
+ tips:[`Fişi etiketle: "18V TONE HAMMER". HX Stomp ve Zoom B3 9 V ile çalışır; 18 V'u onlara takmak zarar verebilir.`,`İki izole 9 V çıkışını seri bağlayan voltage doubler kablo da olur. İzole olmayan (daisy chain) çıkışlarla yapma.`,`Fişi kabloyla panonun altına sabitle; sahnede kopan ilk şey budur.`],
+ bad:`9 V takmak (yetersiz besleme), AC adaptör takmak ya da merkezi (+) adaptör kullanmak.`, src:'r'},
+
+{id:'phones', n:'Kulaklık çıkışı', face:'rear', where:'Arka yüz, OUT\'un yanındaki küçük jak', spec:'⅛" (3,5 mm)',
+ what:`Sessiz çalışma çıkışı. Seviye Volume'dan, bas/parça dengesi MIX'ten gelir.`,
+ clock:[], inter:[`<b>Bypass:</b> kulaklık takılıyken ENGAGE kapalı olsa da preamp ve EQ duyulur (kullanıcı raporu, tasarım gereği).`],
+ tips:[`Verimli bir kulak içi (KZ ZAS gibi) düşük seviyede rahat çalışır; yüksek empedanslı stüdyo kulaklığında ses az kalabilir.`,`Takmadan önce Volume'u 7:00'ye al, kulağına taktıktan sonra yavaşça aç.`],
+ bad:`Sahnede in-ear monitör çıkışı gibi kullanmak: grup miksi yok, sınırlayıcı (limiter) yok. Sahnede masa → P2 ya da kablosuz sistem doğru yol.`, src:'k'},
+
+{id:'out', n:'OUT', face:'rear', where:'Arka yüz; önden bakınca solda', spec:'¼" · 1 kΩ · balanssız',
+ what:`Amfiye, sonraki pedala ya da HX Stomp'a giden çıkış. Aguilar'a göre doğrudan bir power amp'i sürecek kadar güçlüdür; yani pedal tek başına preamp olabilir.`,
+ clock:[], inter:[`<b>Volume</b> seviyesini belirler, <b>ENGAGE</b> bu çıkışı bypass eder.`],
+ tips:[`Amfinin ön girişine giriyorsan amfinin EQ'sunu düz al; iki preamp'i üst üste şekillendirme. Mümkünse amfinin FX Return girişine gir, amfinin preamp'i devreden çıkar.`,`5 metreden uzun kablo gerekiyorsa XLR'ı kullan.`], bad:'', src:'r'},
+
+{id:'prepost', n:'PRE / POST', face:'side', where:'Sol yan yüz, XLR\'ın arka tarafındaki buton', spec:'DI sinyalinin alındığı nokta',
+ what:`XLR'a hangi sesin gideceğini seçer. <b>Pre:</b> Gain ve EQ'dan önce, basın çıplak sesi. <b>Post:</b> Gain, EQ ve Volume'dan geçmiş, senin tonun.`,
+ clock:[['Pre','Sesçi tonu kendi kurmak isterse, sahnede amfi EQ\'sunu sürekli değiştirecekse, kayıtta re-amp için temiz iz.'],['Post','Amfisiz sahne, kulak içi sistem, ton pedalda kurulduysa. Senin düzenin için varsayılan.']],
+ inter:[`<b>Post'ta Volume masaya giden seviyeyi de değiştirir.</b>`],
+ tips:[`Hangi konumun hangisi olduğunu ezberleme, duy: Bass'ı 5:00'e aç. Masadaki ses değişiyorsa Post'tasın. Sonra butonu oje ya da etiketle işaretle.`,`Konumu canlı sinyal varken değiştirme; hoparlörden "pat" sesi çıkabilir. Kanalı mute ettir.`], bad:'', src:'r'},
+
+{id:'xlr', n:'XLR (DI)', face:'side', where:'Sol yan yüz, ortada', spec:'Balanslı · nominal −14 dBu',
+ what:`Mikser, sahne kutusu ya da ses kartına giden stüdyo kalitesinde DI çıkışı. Ayrı DI kutusu gerekmez.`,
+ clock:[], inter:[`<b>−14 dBu</b> mikrofondan güçlü, line'dan zayıftır. Mikrofon girişine bağlanır, kanal gain'i düşük tutulur; kırpıyorsa pad (−20 dB) açılır.`],
+ tips:[`Normal mikrofon kablosu (dişi XLR) takılır.`,`XLR yanda olduğu için pedal panosunda solda en az 6 – 7 cm boşluk ya da 90° dirsekli XLR fişi planla.`,`Kılavuz 48 V phantom'dan söz etmiyor; pedalı beslemez. O kanalda kapalı kalmasını iste.`], bad:'', src:'r'},
+
+{id:'lift', n:'LIFT (Ground Lift)', face:'side', where:'Sol yan yüz, XLR\'ın ön tarafındaki buton', spec:'XLR toprağını ayırır',
+ what:`XLR bağlıyken 50 Hz "mmmm" uğultusu varsa toprak döngüsü olabilir. Bu buton XLR'ın toprağını ayırarak döngüyü keser. Çoğu durumda bir basışla çözülür.`,
+ clock:[], inter:[`Yalnızca <b>XLR</b> hattındaki uğultuyu etkiler. ¼" çıkıştaki ya da basın kendi manyetik vızıltısına çare değildir.`],
+ tips:[`Sıra: önce Lift'siz dinle, uğultu varsa bas. İkisi aynıysa butonu basılı olmayan konumda bırak ve kabloyu, adaptörü, ışık dimmer'larını ara.`], bad:`Uğultu için elektrik fişinin toprağını iptal etmek. Bu hayati tehlikedir; Lift butonu tam bunun yerine var.`, src:'r'}
+];
